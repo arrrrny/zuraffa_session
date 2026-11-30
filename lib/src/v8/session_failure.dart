@@ -33,10 +33,6 @@ class SessionFailure implements Exception {
     'The stored session is corrupt and unreadable.',
   );
 
-  /// The session has expired.
-  factory SessionFailure.expired(String id) =>
-      SessionFailure('expired', 'The session has expired.');
-
   /// A migration input used an unsupported schema version.
   factory SessionFailure.unsupported(String detail) => SessionFailure(
     'unsupported',

@@ -119,8 +119,13 @@ class FileSessionStore implements SessionPort {
     if (id is! String || id.isEmpty) {
       throw const SessionFileException('session file has no valid id');
     }
-    // TODO(trust-boundary): handle BoundaryErr
-    return PortableSession.fromWire(decoded).getOrThrow();
+    // A corrupt/legacy wire payload is a typed store failure, never a raw
+    // BoundaryErr/StateError — the typed-failure guarantee holds at the
+    // trust boundary (the store's load/list catch SessionFileException).
+    return PortableSession.fromWire(decoded).fold(
+      (session) => session,
+      (_) => throw const SessionFileException('session wire payload is corrupt'),
+    );
   }
 }
 

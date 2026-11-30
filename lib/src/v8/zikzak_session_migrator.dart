@@ -34,6 +34,11 @@ class ZikzakSessionMigrator {
 
     final cookies = <CookieRecord>[];
     final rawCookies = fixture['cookies'];
+    // A present-but-wrong-type key is structurally invalid, not absent — it
+    // throws `malformed` per the class contract instead of yielding empty.
+    if (rawCookies != null && rawCookies is! List) {
+      throw SessionFailure.malformed('cookies is not a list');
+    }
     if (rawCookies is List) {
       for (final raw in rawCookies) {
         if (raw is! Map<String, dynamic>) {
@@ -45,6 +50,9 @@ class ZikzakSessionMigrator {
 
     final partitions = <StoragePartition>[];
     final rawStorage = fixture['storage'];
+    if (rawStorage != null && rawStorage is! Map) {
+      throw SessionFailure.malformed('storage is not a map');
+    }
     if (rawStorage is Map) {
       rawStorage.forEach((area, value) {
         if (area is! String || value is! Map) {

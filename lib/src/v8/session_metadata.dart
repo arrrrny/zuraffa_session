@@ -48,6 +48,10 @@ class SessionMeta {
     return now >= expiresAt;
   }
 
+  /// Sentinel distinguishing an omitted [copyWith] argument from an explicit
+  /// `null`, so a caller CAN reset [expiresAt] back to `null`.
+  static const Object _unset = Object();
+
   SessionMeta copyWith({
     String? id,
     String? type,
@@ -55,7 +59,7 @@ class SessionMeta {
     String? profileId,
     int? createdAt,
     int? updatedAt,
-    int? expiresAt,
+    Object? expiresAt = _unset,
   }) => SessionMeta(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -63,7 +67,9 @@ class SessionMeta {
     profileId: profileId ?? this.profileId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
-    expiresAt: expiresAt ?? this.expiresAt,
+    expiresAt: identical(expiresAt, _unset)
+        ? this.expiresAt
+        : expiresAt as int?,
   );
 
   Map<String, dynamic> toJson() => {

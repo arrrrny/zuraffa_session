@@ -17,8 +17,9 @@ abstract class SessionStorePort {
   /// Persists [snapshot], overwriting any prior value at the same id.
   Future<void> save(SessionSnapshot snapshot, {required ZfaContext ctx});
 
-  /// Loads the snapshot at [id], `null` when absent, or throws a typed
-  /// [SessionFailure] (`expired`/`corrupt`) when present but unusable.
+  /// Loads the snapshot at [id], or `null` when it is absent or has expired
+  /// (lazy expiry: an expired session reads as not-found), or throws a typed
+  /// [SessionFailure] with code `corrupt` when a present entry is unusable.
   Future<SessionSnapshot?> load(String id, {required ZfaContext ctx});
 
   /// Deletes the snapshot at [id]; returns whether one was removed.
