@@ -184,7 +184,6 @@ final class _StorageEntryCopyWith implements StorageEntryCopyWith {
   }
 }
 
-
 class StorageEntryMockData {
   StorageEntryMockData._();
 
@@ -201,7 +200,6 @@ class StorageEntryMockData {
     return List<StorageEntry>.generate(count, (index) => single(seed: index));
   }
 }
-
 
 String _boundaryDescribe(Object? value) {
   if (value == null) return 'null';
@@ -221,7 +219,6 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   );
   return null;
 }
-
 
 /// Typed lenses over [StorageEntry] — one per writable field.
 ///
@@ -278,7 +275,6 @@ final class StorageEntryLenses {
   static StorageEntry _setOrigin(StorageEntry root, String value) =>
       root.copyWith(origin: value);
 }
-
 
 /// Typed field descriptors over [StorageEntry] — one
 /// `ZorphyField` per payload field, inherited fields

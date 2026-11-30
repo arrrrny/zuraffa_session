@@ -5,7 +5,6 @@ import 'package:zorphy_annotation/zorphy_annotation.dart';
 
 part 'cookie_entry.zorphy.dart';
 
-
 /// CookieEntry entity
 @ZorphyValue()
 abstract class $CookieEntry {

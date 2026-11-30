@@ -5,7 +5,6 @@ import 'package:zorphy_annotation/zorphy_annotation.dart';
 
 part 'storage_entry.zorphy.dart';
 
-
 /// StorageEntry entity
 @ZorphyValue()
 abstract class $StorageEntry {

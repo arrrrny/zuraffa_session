@@ -7,7 +7,6 @@ import '../storage_entry/storage_entry.dart';
 
 part 'portable_session.zorphy.dart';
 
-
 /// PortableSession entity
 @ZorphyEntity(principalKey: #id)
 abstract class $PortableSession {

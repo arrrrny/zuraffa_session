@@ -325,7 +325,6 @@ final class _PortableSessionCopyWith implements PortableSessionCopyWith {
   }
 }
 
-
 final class PortableSessionPatch implements ZorphyPatch<PortableSession> {
   PortableSessionPatch({
     PatchValue<String> id = const PatchValue.unchanged(),
@@ -796,7 +795,6 @@ class PortableSessionWireFixtures {
   }
 }
 
-
 String _boundaryDescribe(Object? value) {
   if (value == null) return 'null';
   final text = value.toString();
@@ -864,7 +862,6 @@ List<Object?>? _boundaryList(
   );
   return null;
 }
-
 
 /// Typed lenses over [PortableSession] — one per writable field.
 ///
@@ -961,7 +958,6 @@ final class PortableSessionLenses {
     List<StorageEntry> value,
   ) => root.copyWith(storage: value);
 }
-
 
 /// Typed field descriptors over [PortableSession] — one
 /// `ZorphyField` per payload field, inherited fields
@@ -1084,7 +1080,6 @@ abstract final class PortableSessionFields {
     List<StorageEntry> value,
   ) => root.copyWith(storage: value);
 }
-
 
 /// The reflection-free descriptor for [PortableSession] (issue #251).
 final class _PortableSessionDescriptor

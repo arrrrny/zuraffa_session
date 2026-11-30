@@ -265,7 +265,6 @@ final class _CookieEntryCopyWith implements CookieEntryCopyWith {
   }
 }
 
-
 class CookieEntryMockData {
   CookieEntryMockData._();
 
@@ -286,7 +285,6 @@ class CookieEntryMockData {
   }
 }
 
-
 String _boundaryDescribe(Object? value) {
   if (value == null) return 'null';
   final text = value.toString();
@@ -305,7 +303,6 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   );
   return null;
 }
-
 
 /// Typed lenses over [CookieEntry] — one per writable field.
 ///
@@ -398,7 +395,6 @@ final class CookieEntryLenses {
   static CookieEntry _setHttpOnly(CookieEntry root, bool value) =>
       root.copyWith(httpOnly: value);
 }
-
 
 /// Typed field descriptors over [CookieEntry] — one
 /// `ZorphyField` per payload field, inherited fields

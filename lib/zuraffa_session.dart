@@ -43,3 +43,18 @@ export 'src/data/session/portable_session_file_datasource.dart';
 
 // DI — registers the real (file-backed) stack onto GetIt.
 export 'src/di/session/session_di.dart';
+
+// v8 secure session boundary (SES-V8-000) — typed ports, secure persistence,
+// adapters, mock backend and zikzak_session-era migration.
+export 'src/v8/session_failure.dart';
+export 'src/v8/session_metadata.dart';
+export 'src/v8/session_material.dart';
+export 'src/v8/session_snapshot.dart';
+export 'src/v8/session_telemetry.dart';
+export 'src/v8/session_store_port.dart';
+export 'src/v8/in_memory_session_store.dart';
+export 'src/v8/secure_session_file_store.dart';
+export 'src/v8/session_service.dart';
+export 'src/v8/session_adapters.dart';
+export 'src/v8/mock_session_backend.dart';
+export 'src/v8/zikzak_session_migrator.dart';

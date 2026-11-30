@@ -4,33 +4,34 @@ import 'package:get_it/get_it.dart';
 import 'package:test/test.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
-PortableSession sessionFor(String id, String origin) => PortableSession.fromTrusted(
-  id: id,
-  name: 'N-$id',
-  origin: origin,
-  createdAt: 1,
-  updatedAt: 2,
-  cookies: List.generate(
-    2,
-    (i) => CookieEntry.fromTrusted(
-      name: 'c$i',
-      value: 'v$i',
-      domain: origin,
-      path: '/',
-      expiresAt: null,
-      secure: true,
-      httpOnly: false,
-    ),
-  ),
-  storage: [
-    StorageEntry.fromTrusted(
-      key: 'k',
-      value: 'v-$id',
-      area: 'localStorage',
+PortableSession sessionFor(String id, String origin) =>
+    PortableSession.fromTrusted(
+      id: id,
+      name: 'N-$id',
       origin: origin,
-    ),
-  ],
-);
+      createdAt: 1,
+      updatedAt: 2,
+      cookies: List.generate(
+        2,
+        (i) => CookieEntry.fromTrusted(
+          name: 'c$i',
+          value: 'v$i',
+          domain: origin,
+          path: '/',
+          expiresAt: null,
+          secure: true,
+          httpOnly: false,
+        ),
+      ),
+      storage: [
+        StorageEntry.fromTrusted(
+          key: 'k',
+          value: 'v-$id',
+          area: 'localStorage',
+          origin: origin,
+        ),
+      ],
+    );
 
 void main() {
   late Directory tempDir;
