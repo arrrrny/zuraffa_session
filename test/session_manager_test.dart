@@ -18,33 +18,34 @@ void main() {
     if (tempDir.existsSync()) await tempDir.delete(recursive: true);
   });
 
-  PortableSession sessionFor(String id, String origin) => PortableSession(
-    id: id,
-    name: 'N-$id',
-    origin: origin,
-    createdAt: 1,
-    updatedAt: 2,
-    cookies: List.generate(
-      2,
-      (i) => CookieEntry(
-        name: 'c$i',
-        value: 'v$i',
-        domain: origin,
-        path: '/',
-        expiresAt: null,
-        secure: true,
-        httpOnly: false,
-      ),
-    ),
-    storage: [
-      StorageEntry(
-        key: 'k',
-        value: 'v-$id',
-        area: 'localStorage',
+  PortableSession sessionFor(String id, String origin) =>
+      PortableSession.fromTrusted(
+        id: id,
+        name: 'N-$id',
         origin: origin,
-      ),
-    ],
-  );
+        createdAt: 1,
+        updatedAt: 2,
+        cookies: List.generate(
+          2,
+          (i) => CookieEntry.fromTrusted(
+            name: 'c$i',
+            value: 'v$i',
+            domain: origin,
+            path: '/',
+            expiresAt: null,
+            secure: true,
+            httpOnly: false,
+          ),
+        ),
+        storage: [
+          StorageEntry.fromTrusted(
+            key: 'k',
+            value: 'v-$id',
+            area: 'localStorage',
+            origin: origin,
+          ),
+        ],
+      );
 
   group('U19 — manager is a usable CRUD facade', () {
     test('manager_crud', () async {

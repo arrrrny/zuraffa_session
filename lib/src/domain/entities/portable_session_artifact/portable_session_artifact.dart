@@ -47,8 +47,14 @@ class PortableSessionArtifact {
         formatVersion: (json['formatVersion'] as num).toInt(),
         exportedAt: (json['exportedAt'] as num).toInt(),
         checksum: json['checksum'] as String,
-        session: PortableSession.fromJson(
+        // A malformed `session` blob surfaces a typed [FormatException], never
+        // a raw BoundaryErr/StateError — the trust-boundary decode keeps the
+        // typed-failure guarantee the codec's callers branch on.
+        session: PortableSession.fromWire(
           json['session'] as Map<String, dynamic>,
+        ).fold(
+          (session) => session,
+          (_) => throw const FormatException('artifact session is corrupt'),
         ),
       );
 
@@ -56,7 +62,7 @@ class PortableSessionArtifact {
     'formatVersion': formatVersion,
     'exportedAt': exportedAt,
     'checksum': checksum,
-    'session': session.toJson(),
+    'session': session.toWire(),
   };
 
   @override

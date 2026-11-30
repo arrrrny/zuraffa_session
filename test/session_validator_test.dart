@@ -1,14 +1,14 @@
 import 'package:test/test.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
-PortableSession validSession() => PortableSession(
+PortableSession validSession() => PortableSession.fromTrusted(
   id: 's1',
   name: 'Valid',
   origin: 'https://x.test',
   createdAt: 1,
   updatedAt: 2,
   cookies: [
-    CookieEntry(
+    CookieEntry.fromTrusted(
       name: 'c',
       value: 'v',
       domain: '.x.test',
@@ -19,7 +19,7 @@ PortableSession validSession() => PortableSession(
     ),
   ],
   storage: [
-    StorageEntry(
+    StorageEntry.fromTrusted(
       key: 'k',
       value: 'v',
       area: 'localStorage',
@@ -49,7 +49,7 @@ void main() {
     test('rejects_empty_cookie_name', () {
       final noName = validSession().copyWith(
         cookies: [
-          CookieEntry(
+          CookieEntry.fromTrusted(
             name: '',
             value: 'v',
             domain: '.x.test',
@@ -71,7 +71,7 @@ void main() {
     test('rejects_missing_cookie_domain', () {
       final noDomain = validSession().copyWith(
         cookies: [
-          CookieEntry(
+          CookieEntry.fromTrusted(
             name: 'c',
             value: 'v',
             domain: '',
@@ -93,7 +93,7 @@ void main() {
     test('normalizes_path', () {
       final absent = validSession().copyWith(
         cookies: [
-          CookieEntry(
+          CookieEntry.fromTrusted(
             name: 'c',
             value: 'v',
             domain: '.x.test',
@@ -108,7 +108,7 @@ void main() {
 
       final explicit = validSession().copyWith(
         cookies: [
-          CookieEntry(
+          CookieEntry.fromTrusted(
             name: 'c',
             value: 'v',
             domain: '.x.test',

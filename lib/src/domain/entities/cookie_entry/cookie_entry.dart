@@ -4,10 +4,9 @@
 import 'package:zorphy_annotation/zorphy_annotation.dart';
 
 part 'cookie_entry.zorphy.dart';
-part 'cookie_entry.g.dart';
 
 /// CookieEntry entity
-@Zorphy(generateJson: true, generateCompareTo: true)
+@ZorphyValue()
 abstract class $CookieEntry {
   String get name;
   String get value;

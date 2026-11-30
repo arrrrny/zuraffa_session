@@ -1,27 +1,26 @@
-// dart format width=80
-// ignore_for_file: UNNECESSARY_CAST
-// ignore_for_file: type=lint
-
 part of 'cookie_entry.dart';
 
-// **************************************************************************
-// ZorphyGenerator
-// **************************************************************************
+// ignore_for_file: UNNECESSARY_CAST
+// ignore_for_file: type=lint
+final class _ZorphyCopyWithSentinel {
+  const _ZorphyCopyWithSentinel();
+}
 
-@JsonSerializable(explicitToJson: true, checked: true)
-class CookieEntry {
-  CookieEntry({
-    required String this.name,
-    required String this.value,
-    required String this.domain,
-    required String this.path,
-    int? this.expiresAt,
-    required bool this.secure,
-    required bool this.httpOnly,
+const Object _sentinel = _ZorphyCopyWithSentinel();
+bool _zorphyCopyWithIdentical(Object? a, Object? b) {
+  return identical(a, b);
+}
+
+final class CookieEntry implements ZorphyValueBase {
+  const CookieEntry.fromTrusted({
+    required this.name,
+    required this.value,
+    required this.domain,
+    required this.path,
+    this.expiresAt,
+    required this.secure,
+    required this.httpOnly,
   });
-
-  factory CookieEntry.fromJson(Map<String, dynamic> json) =>
-      _$CookieEntryFromJson(json);
 
   final String name;
 
@@ -37,344 +36,479 @@ class CookieEntry {
 
   final bool httpOnly;
 
-  CookieEntry copyWith({
-    String? name,
-    String? value,
-    String? domain,
-    String? path,
-    int? expiresAt,
-    bool? secure,
-    bool? httpOnly,
-  }) {
-    return CookieEntry(
-      name: name ?? this.name,
-      value: value ?? this.value,
-      domain: domain ?? this.domain,
-      path: path ?? this.path,
-      expiresAt: expiresAt ?? this.expiresAt,
-      secure: secure ?? this.secure,
-      httpOnly: httpOnly ?? this.httpOnly,
-    );
-  }
+  static const CookieEntryLenses lenses = CookieEntryLenses();
 
-  CookieEntry copyWithCookieEntry({
-    String? name,
-    String? value,
-    String? domain,
-    String? path,
-    int? expiresAt,
-    bool? secure,
-    bool? httpOnly,
-  }) {
-    return copyWith(
-      name: name,
-      value: value,
-      domain: domain,
-      path: path,
-      expiresAt: expiresAt,
-      secure: secure,
-      httpOnly: httpOnly,
-    );
-  }
-
-  CookieEntry patchWithCookieEntry([CookieEntryPatch? patchInput]) {
-    final _patcher = patchInput ?? CookieEntryPatch();
-    final _patchMap = _patcher.patchMap;
-    return CookieEntry(
-      name: _patchMap.containsKey(CookieEntry$.name_)
-          ? ((_patchMap[CookieEntry$.name_] is Function)
-                    ? _patchMap[CookieEntry$.name_](this.name)
-                    : (_patchMap[CookieEntry$.name_] is Patch)
-                    ? _patchMap[CookieEntry$.name_].applyTo(this.name)
-                    : _patchMap[CookieEntry$.name_])
-                as String
-          : this.name,
-      value: _patchMap.containsKey(CookieEntry$.value)
-          ? ((_patchMap[CookieEntry$.value] is Function)
-                    ? _patchMap[CookieEntry$.value](this.value)
-                    : (_patchMap[CookieEntry$.value] is Patch)
-                    ? _patchMap[CookieEntry$.value].applyTo(this.value)
-                    : _patchMap[CookieEntry$.value])
-                as String
-          : this.value,
-      domain: _patchMap.containsKey(CookieEntry$.domain)
-          ? ((_patchMap[CookieEntry$.domain] is Function)
-                    ? _patchMap[CookieEntry$.domain](this.domain)
-                    : (_patchMap[CookieEntry$.domain] is Patch)
-                    ? _patchMap[CookieEntry$.domain].applyTo(this.domain)
-                    : _patchMap[CookieEntry$.domain])
-                as String
-          : this.domain,
-      path: _patchMap.containsKey(CookieEntry$.path)
-          ? ((_patchMap[CookieEntry$.path] is Function)
-                    ? _patchMap[CookieEntry$.path](this.path)
-                    : (_patchMap[CookieEntry$.path] is Patch)
-                    ? _patchMap[CookieEntry$.path].applyTo(this.path)
-                    : _patchMap[CookieEntry$.path])
-                as String
-          : this.path,
-      expiresAt: _patchMap.containsKey(CookieEntry$.expiresAt)
-          ? ((_patchMap[CookieEntry$.expiresAt] is Function)
-                    ? _patchMap[CookieEntry$.expiresAt](this.expiresAt)
-                    : (_patchMap[CookieEntry$.expiresAt] is Patch)
-                    ? _patchMap[CookieEntry$.expiresAt].applyTo(this.expiresAt)
-                    : _patchMap[CookieEntry$.expiresAt])
-                as int?
-          : this.expiresAt,
-      secure: _patchMap.containsKey(CookieEntry$.secure)
-          ? ((_patchMap[CookieEntry$.secure] is Function)
-                    ? _patchMap[CookieEntry$.secure](this.secure)
-                    : (_patchMap[CookieEntry$.secure] is Patch)
-                    ? _patchMap[CookieEntry$.secure].applyTo(this.secure)
-                    : _patchMap[CookieEntry$.secure])
-                as bool
-          : this.secure,
-      httpOnly: _patchMap.containsKey(CookieEntry$.httpOnly)
-          ? ((_patchMap[CookieEntry$.httpOnly] is Function)
-                    ? _patchMap[CookieEntry$.httpOnly](this.httpOnly)
-                    : (_patchMap[CookieEntry$.httpOnly] is Patch)
-                    ? _patchMap[CookieEntry$.httpOnly].applyTo(this.httpOnly)
-                    : _patchMap[CookieEntry$.httpOnly])
-                as bool
-          : this.httpOnly,
-    );
-  }
+  CookieEntryCopyWith get copyWith => _CookieEntryCopyWith(this);
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is CookieEntry &&
-        name == other.name &&
-        value == other.value &&
-        domain == other.domain &&
-        path == other.path &&
-        expiresAt == other.expiresAt &&
-        secure == other.secure &&
-        httpOnly == other.httpOnly;
+        this.name == other.name &&
+        this.value == other.value &&
+        this.domain == other.domain &&
+        this.path == other.path &&
+        this.expiresAt == other.expiresAt &&
+        this.secure == other.secure &&
+        this.httpOnly == other.httpOnly;
   }
 
   @override
-  int get hashCode {
-    return Object.hash(
-      this.name,
-      this.value,
-      this.domain,
-      this.path,
-      this.expiresAt,
-      this.secure,
-      this.httpOnly,
+  int get hashCode =>
+      Object.hashAll([name, value, domain, path, expiresAt, secure, httpOnly]);
+
+  @override
+  String toString() =>
+      'CookieEntry(name: $name, value: $value, domain: $domain, path: $path, expiresAt: $expiresAt, secure: $secure, httpOnly: $httpOnly)';
+
+  static ZorphyBoundaryResult<CookieEntry> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    if (depth > maxDepth) {
+      return BoundaryErr<CookieEntry>(
+        targetType: 'CookieEntry',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in raw.keys) {
+        if (!<String>{
+          'name',
+          'value',
+          'domain',
+          'path',
+          'expiresAt',
+          'secure',
+          'httpOnly',
+        }.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_name = raw['name'];
+    final String? _name = _boundaryAs<String>(raw_name, '/name', violations);
+    final Object? raw_value = raw['value'];
+    final String? _value = _boundaryAs<String>(raw_value, '/value', violations);
+    final Object? raw_domain = raw['domain'];
+    final String? _domain = _boundaryAs<String>(
+      raw_domain,
+      '/domain',
+      violations,
+    );
+    final Object? raw_path = raw['path'];
+    final String? _path = _boundaryAs<String>(raw_path, '/path', violations);
+    final Object? raw_expiresAt = raw['expiresAt'];
+    int? _expiresAt;
+    if (raw_expiresAt != null) {
+      _expiresAt = _boundaryAs<int>(raw_expiresAt, '/expiresAt', violations);
+    }
+    final Object? raw_secure = raw['secure'];
+    final bool? _secure = _boundaryAs<bool>(raw_secure, '/secure', violations);
+    final Object? raw_httpOnly = raw['httpOnly'];
+    final bool? _httpOnly = _boundaryAs<bool>(
+      raw_httpOnly,
+      '/httpOnly',
+      violations,
+    );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<CookieEntry>(
+        targetType: 'CookieEntry',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<CookieEntry>(
+      CookieEntry.fromTrusted(
+        name: _name!,
+        value: _value!,
+        domain: _domain!,
+        path: _path!,
+        expiresAt: _expiresAt,
+        secure: _secure!,
+        httpOnly: _httpOnly!,
+      ),
     );
   }
 
-  @override
-  String toString() {
-    return 'CookieEntry(' +
-        'name: ${name}' +
-        ', ' +
-        'value: ${value}' +
-        ', ' +
-        'domain: ${domain}' +
-        ', ' +
-        'path: ${path}' +
-        ', ' +
-        'expiresAt: ${expiresAt}' +
-        ', ' +
-        'secure: ${secure}' +
-        ', ' +
-        'httpOnly: ${httpOnly})';
-  }
-
-  Map<String, dynamic> toJsonLean() {
-    final Map<String, dynamic> data = _$CookieEntryToJson(this);
-    _sanitizeJson(data);
-    return data;
-  }
-
-  dynamic _sanitizeJson(dynamic json) {
-    if (json is Map<String, dynamic>) {
-      json.remove('__typename');
-      return json..forEach((key, value) {
-        json[key] = _sanitizeJson(value);
-      });
-    } else if (json is List) {
-      return json.map((e) => _sanitizeJson(e)).toList();
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth 64 while encoding CookieEntry',
+      );
     }
-    return json;
-  }
-}
-
-extension CookieEntryPropertyHelpers on CookieEntry {
-  bool get hasName {
-    return this.name.isNotEmpty;
-  }
-
-  bool get noName {
-    return this.name.isEmpty;
-  }
-
-  bool get hasValue {
-    return this.value.isNotEmpty;
+    final map = <String, Object?>{};
+    map['name'] = this.name;
+    map['value'] = this.value;
+    map['domain'] = this.domain;
+    map['path'] = this.path;
+    final _expiresAt = this.expiresAt;
+    if (_expiresAt != null) {
+      map['expiresAt'] = _expiresAt;
+    }
+    map['secure'] = this.secure;
+    map['httpOnly'] = this.httpOnly;
+    return map;
   }
 
-  bool get noValue {
-    return this.value.isEmpty;
+  static ZorphyBoundaryResult<CookieEntry> fromJson(Map<String, dynamic> json) {
+    return CookieEntry.fromWire(json);
   }
 
-  bool get hasDomain {
-    return this.domain.isNotEmpty;
-  }
-
-  bool get noDomain {
-    return this.domain.isEmpty;
-  }
-
-  bool get hasPath {
-    return this.path.isNotEmpty;
-  }
-
-  bool get noPath {
-    return this.path.isEmpty;
-  }
-
-  bool get hasExpiresAt {
-    return this.expiresAt != null;
-  }
-
-  bool get noExpiresAt {
-    return this.expiresAt == null;
-  }
-
-  int get expiresAtRequired {
-    return this.expiresAt ??
-        (throw StateError('expiresAt is required but was null'));
-  }
-}
-
-extension CookieEntrySerialization on CookieEntry {
   Map<String, dynamic> toJson() {
-    return _$CookieEntryToJson(this);
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [CookieEntry].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<CookieEntry, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      '/name' => ZorphyLens<CookieEntry, Object?>(
+        path: '/name',
+        get: (root) => root.name,
+        set: (root, value) => root.copyWith(name: value as String),
+      ),
+      '/value' => ZorphyLens<CookieEntry, Object?>(
+        path: '/value',
+        get: (root) => root.value,
+        set: (root, value) => root.copyWith(value: value as String),
+      ),
+      '/domain' => ZorphyLens<CookieEntry, Object?>(
+        path: '/domain',
+        get: (root) => root.domain,
+        set: (root, value) => root.copyWith(domain: value as String),
+      ),
+      '/path' => ZorphyLens<CookieEntry, Object?>(
+        path: '/path',
+        get: (root) => root.path,
+        set: (root, value) => root.copyWith(path: value as String),
+      ),
+      '/expiresAt' => ZorphyLens<CookieEntry, Object?>(
+        path: '/expiresAt',
+        get: (root) => root.expiresAt,
+        set: (root, value) => root.copyWith(expiresAt: value as int?),
+      ),
+      '/secure' => ZorphyLens<CookieEntry, Object?>(
+        path: '/secure',
+        get: (root) => root.secure,
+        set: (root, value) => root.copyWith(secure: value as bool),
+      ),
+      '/httpOnly' => ZorphyLens<CookieEntry, Object?>(
+        path: '/httpOnly',
+        get: (root) => root.httpOnly,
+        set: (root, value) => root.copyWith(httpOnly: value as bool),
+      ),
+      _ => null,
+    };
   }
 }
 
-enum CookieEntry$ { name_, value, domain, path, expiresAt, secure, httpOnly }
+abstract interface class CookieEntryCopyWith {
+  CookieEntry call({
+    String? name,
+    String? value,
+    String? domain,
+    String? path,
+    int? expiresAt,
+    bool? secure,
+    bool? httpOnly,
+  });
+}
 
-class CookieEntryPatch extends PatchBase<CookieEntry, CookieEntry$> {
-  CookieEntry applyTo(CookieEntry entity) {
-    return entity.patchWithCookieEntry(this);
-  }
+final class _CookieEntryCopyWith implements CookieEntryCopyWith {
+  const _CookieEntryCopyWith(this._value);
 
-  CookieEntryPatch withName(String? value) {
-    patchMap[CookieEntry$.name_] = value;
-    return this;
-  }
+  final CookieEntry _value;
 
-  CookieEntryPatch withValue(String? value) {
-    patchMap[CookieEntry$.value] = value;
-    return this;
-  }
-
-  CookieEntryPatch withDomain(String? value) {
-    patchMap[CookieEntry$.domain] = value;
-    return this;
-  }
-
-  CookieEntryPatch withPath(String? value) {
-    patchMap[CookieEntry$.path] = value;
-    return this;
-  }
-
-  CookieEntryPatch withExpiresAt(int? value) {
-    patchMap[CookieEntry$.expiresAt] = value;
-    return this;
-  }
-
-  CookieEntryPatch withSecure(bool? value) {
-    patchMap[CookieEntry$.secure] = value;
-    return this;
-  }
-
-  CookieEntryPatch withHttpOnly(bool? value) {
-    patchMap[CookieEntry$.httpOnly] = value;
-    return this;
+  @override
+  CookieEntry call({
+    Object? name,
+    Object? value,
+    Object? domain,
+    Object? path,
+    Object? expiresAt = _sentinel,
+    Object? secure,
+    Object? httpOnly,
+  }) {
+    _value;
+    return CookieEntry.fromTrusted(
+      name: name == null ? _value.name : name as String,
+      value: value == null ? _value.value : value as String,
+      domain: domain == null ? _value.domain : domain as String,
+      path: path == null ? _value.path : path as String,
+      expiresAt: _zorphyCopyWithIdentical(expiresAt, _sentinel)
+          ? _value.expiresAt
+          : expiresAt as int?,
+      secure: secure == null ? _value.secure : secure as bool,
+      httpOnly: httpOnly == null ? _value.httpOnly : httpOnly as bool,
+    );
   }
 }
 
-/// Field descriptors for [CookieEntry] query construction
+class CookieEntryMockData {
+  CookieEntryMockData._();
+
+  static CookieEntry single({int seed = 0}) {
+    return CookieEntry.fromTrusted(
+      name: 'name-${seed}',
+      value: 'value-${seed}',
+      domain: 'domain-${seed}',
+      path: 'path-${seed}',
+      expiresAt: seed % 97 + 919,
+      secure: (seed + 367) % 2 == 0,
+      httpOnly: (seed + 76) % 2 == 0,
+    );
+  }
+
+  static List<CookieEntry> list({int count = 10}) {
+    return List<CookieEntry>.generate(count, (index) => single(seed: index));
+  }
+}
+
+String _boundaryDescribe(Object? value) {
+  if (value == null) return 'null';
+  final text = value.toString();
+  final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
+  return '${value.runtimeType} ("$clipped")';
+}
+
+T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
+  if (value is T) return value;
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: '$T',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+/// Typed lenses over [CookieEntry] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `CookieEntry.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class CookieEntryLenses {
+  const CookieEntryLenses();
+
+  ZorphyLens<CookieEntry, String> get name =>
+      const ZorphyLens<CookieEntry, String>(
+        path: '/name',
+        get: _getName,
+        set: _setName,
+      );
+
+  static String _getName(CookieEntry root) => root.name;
+
+  static CookieEntry _setName(CookieEntry root, String value) =>
+      root.copyWith(name: value);
+
+  ZorphyLens<CookieEntry, String> get value =>
+      const ZorphyLens<CookieEntry, String>(
+        path: '/value',
+        get: _getValue,
+        set: _setValue,
+      );
+
+  static String _getValue(CookieEntry root) => root.value;
+
+  static CookieEntry _setValue(CookieEntry root, String value) =>
+      root.copyWith(value: value);
+
+  ZorphyLens<CookieEntry, String> get domain =>
+      const ZorphyLens<CookieEntry, String>(
+        path: '/domain',
+        get: _getDomain,
+        set: _setDomain,
+      );
+
+  static String _getDomain(CookieEntry root) => root.domain;
+
+  static CookieEntry _setDomain(CookieEntry root, String value) =>
+      root.copyWith(domain: value);
+
+  ZorphyLens<CookieEntry, String> get path =>
+      const ZorphyLens<CookieEntry, String>(
+        path: '/path',
+        get: _getPath,
+        set: _setPath,
+      );
+
+  static String _getPath(CookieEntry root) => root.path;
+
+  static CookieEntry _setPath(CookieEntry root, String value) =>
+      root.copyWith(path: value);
+
+  ZorphyLens<CookieEntry, int?> get expiresAt =>
+      const ZorphyLens<CookieEntry, int?>(
+        path: '/expiresAt',
+        get: _getExpiresAt,
+        set: _setExpiresAt,
+      );
+
+  static int? _getExpiresAt(CookieEntry root) => root.expiresAt;
+
+  static CookieEntry _setExpiresAt(CookieEntry root, int? value) =>
+      root.copyWith(expiresAt: value);
+
+  ZorphyLens<CookieEntry, bool> get secure =>
+      const ZorphyLens<CookieEntry, bool>(
+        path: '/secure',
+        get: _getSecure,
+        set: _setSecure,
+      );
+
+  static bool _getSecure(CookieEntry root) => root.secure;
+
+  static CookieEntry _setSecure(CookieEntry root, bool value) =>
+      root.copyWith(secure: value);
+
+  ZorphyLens<CookieEntry, bool> get httpOnly =>
+      const ZorphyLens<CookieEntry, bool>(
+        path: '/httpOnly',
+        get: _getHttpOnly,
+        set: _setHttpOnly,
+      );
+
+  static bool _getHttpOnly(CookieEntry root) => root.httpOnly;
+
+  static CookieEntry _setHttpOnly(CookieEntry root, bool value) =>
+      root.copyWith(httpOnly: value);
+}
+
+/// Typed field descriptors over [CookieEntry] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `CookieEntryFields.all`.
 abstract final class CookieEntryFields {
-  static const name = Field<CookieEntry, String>('name', _$name);
+  static const ZorphyField<CookieEntry, String> name =
+      ZorphyField<CookieEntry, String>(
+        name: 'name',
+        jsonKey: 'name',
+        pointer: '/name',
+        get: _getName,
+        set: _setName,
+      );
 
-  static const value = Field<CookieEntry, String>('value', _$value);
+  static const ZorphyField<CookieEntry, String> value =
+      ZorphyField<CookieEntry, String>(
+        name: 'value',
+        jsonKey: 'value',
+        pointer: '/value',
+        get: _getValue,
+        set: _setValue,
+      );
 
-  static const domain = Field<CookieEntry, String>('domain', _$domain);
+  static const ZorphyField<CookieEntry, String> domain =
+      ZorphyField<CookieEntry, String>(
+        name: 'domain',
+        jsonKey: 'domain',
+        pointer: '/domain',
+        get: _getDomain,
+        set: _setDomain,
+      );
 
-  static const path = Field<CookieEntry, String>('path', _$path);
+  static const ZorphyField<CookieEntry, String> path =
+      ZorphyField<CookieEntry, String>(
+        name: 'path',
+        jsonKey: 'path',
+        pointer: '/path',
+        get: _getPath,
+        set: _setPath,
+      );
 
-  static const expiresAt = Field<CookieEntry, int?>('expiresAt', _$expiresAt);
+  static const ZorphyField<CookieEntry, int?> expiresAt =
+      ZorphyField<CookieEntry, int?>(
+        name: 'expiresAt',
+        jsonKey: 'expiresAt',
+        pointer: '/expiresAt',
+        get: _getExpiresAt,
+        set: _setExpiresAt,
+      );
 
-  static const secure = Field<CookieEntry, bool>('secure', _$secure);
+  static const ZorphyField<CookieEntry, bool> secure =
+      ZorphyField<CookieEntry, bool>(
+        name: 'secure',
+        jsonKey: 'secure',
+        pointer: '/secure',
+        get: _getSecure,
+        set: _setSecure,
+      );
 
-  static const httpOnly = Field<CookieEntry, bool>('httpOnly', _$httpOnly);
+  static const ZorphyField<CookieEntry, bool> httpOnly =
+      ZorphyField<CookieEntry, bool>(
+        name: 'httpOnly',
+        jsonKey: 'httpOnly',
+        pointer: '/httpOnly',
+        get: _getHttpOnly,
+        set: _setHttpOnly,
+      );
 
-  static String _$name(CookieEntry e) {
-    return e.name;
-  }
+  static final List<ZorphyField<CookieEntry, Object?>> all = List.unmodifiable([
+    name.asObject,
+    value.asObject,
+    domain.asObject,
+    path.asObject,
+    expiresAt.asObject,
+    secure.asObject,
+    httpOnly.asObject,
+  ]);
 
-  static String _$value(CookieEntry e) {
-    return e.value;
-  }
+  static String _getName(CookieEntry root) => root.name;
 
-  static String _$domain(CookieEntry e) {
-    return e.domain;
-  }
+  static CookieEntry _setName(CookieEntry root, String value) =>
+      root.copyWith(name: value);
 
-  static String _$path(CookieEntry e) {
-    return e.path;
-  }
+  static String _getValue(CookieEntry root) => root.value;
 
-  static int? _$expiresAt(CookieEntry e) {
-    return e.expiresAt;
-  }
+  static CookieEntry _setValue(CookieEntry root, String value) =>
+      root.copyWith(value: value);
 
-  static bool _$secure(CookieEntry e) {
-    return e.secure;
-  }
+  static String _getDomain(CookieEntry root) => root.domain;
 
-  static bool _$httpOnly(CookieEntry e) {
-    return e.httpOnly;
-  }
-}
+  static CookieEntry _setDomain(CookieEntry root, String value) =>
+      root.copyWith(domain: value);
 
-extension CookieEntryCompareE on CookieEntry {
-  Map<String, dynamic> compareToCookieEntry(CookieEntry other) {
-    final Map<String, dynamic> diff = {};
+  static String _getPath(CookieEntry root) => root.path;
 
-    if (name != other.name) {
-      diff['name'] = () => other.name;
-    }
+  static CookieEntry _setPath(CookieEntry root, String value) =>
+      root.copyWith(path: value);
 
-    if (value != other.value) {
-      diff['value'] = () => other.value;
-    }
+  static int? _getExpiresAt(CookieEntry root) => root.expiresAt;
 
-    if (domain != other.domain) {
-      diff['domain'] = () => other.domain;
-    }
+  static CookieEntry _setExpiresAt(CookieEntry root, int? value) =>
+      root.copyWith(expiresAt: value);
 
-    if (path != other.path) {
-      diff['path'] = () => other.path;
-    }
+  static bool _getSecure(CookieEntry root) => root.secure;
 
-    if (expiresAt != other.expiresAt) {
-      diff['expiresAt'] = () => other.expiresAt;
-    }
+  static CookieEntry _setSecure(CookieEntry root, bool value) =>
+      root.copyWith(secure: value);
 
-    if (secure != other.secure) {
-      diff['secure'] = () => other.secure;
-    }
+  static bool _getHttpOnly(CookieEntry root) => root.httpOnly;
 
-    if (httpOnly != other.httpOnly) {
-      diff['httpOnly'] = () => other.httpOnly;
-    }
-    return diff;
-  }
+  static CookieEntry _setHttpOnly(CookieEntry root, bool value) =>
+      root.copyWith(httpOnly: value);
 }

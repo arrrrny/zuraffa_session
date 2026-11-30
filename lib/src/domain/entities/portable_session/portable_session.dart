@@ -6,10 +6,9 @@ import '../cookie_entry/cookie_entry.dart';
 import '../storage_entry/storage_entry.dart';
 
 part 'portable_session.zorphy.dart';
-part 'portable_session.g.dart';
 
 /// PortableSession entity
-@Zorphy(generateJson: true, generateCompareTo: true)
+@ZorphyEntity(principalKey: #id)
 abstract class $PortableSession {
   String get id;
   String get name;
