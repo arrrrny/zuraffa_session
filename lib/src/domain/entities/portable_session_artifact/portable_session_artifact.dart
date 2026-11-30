@@ -47,16 +47,17 @@ class PortableSessionArtifact {
         formatVersion: (json['formatVersion'] as num).toInt(),
         exportedAt: (json['exportedAt'] as num).toInt(),
         checksum: json['checksum'] as String,
-        session: PortableSession.fromJson(
+        // TODO(trust-boundary): handle BoundaryErr
+        session: PortableSession.fromWire(
           json['session'] as Map<String, dynamic>,
-        ),
+        ).getOrThrow(),
       );
 
   Map<String, dynamic> toJson() => {
     'formatVersion': formatVersion,
     'exportedAt': exportedAt,
     'checksum': checksum,
-    'session': session.toJson(),
+    'session': session.toWire(),
   };
 
   @override

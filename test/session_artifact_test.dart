@@ -2,7 +2,7 @@ import 'package:test/test.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
 PortableSession sampleSession({String id = 's1', int cookieCount = 2}) =>
-    PortableSession(
+    PortableSession.fromTrusted(
       id: id,
       name: 'Sample',
       origin: 'https://example.com',
@@ -10,7 +10,7 @@ PortableSession sampleSession({String id = 's1', int cookieCount = 2}) =>
       updatedAt: 2000,
       cookies: List.generate(
         cookieCount,
-        (i) => CookieEntry(
+        (i) => CookieEntry.fromTrusted(
           name: 'c$i',
           value: 'v$i',
           domain: '.example.com',
@@ -21,7 +21,7 @@ PortableSession sampleSession({String id = 's1', int cookieCount = 2}) =>
         ),
       ),
       storage: [
-        StorageEntry(
+        StorageEntry.fromTrusted(
           key: 'k',
           value: 'val',
           area: 'localStorage',

@@ -18,7 +18,7 @@ void main() {
     if (tempDir.existsSync()) await tempDir.delete(recursive: true);
   });
 
-  PortableSession sessionFor(String id, String origin) => PortableSession(
+  PortableSession sessionFor(String id, String origin) => PortableSession.fromTrusted(
     id: id,
     name: 'N-$id',
     origin: origin,
@@ -26,7 +26,7 @@ void main() {
     updatedAt: 2,
     cookies: List.generate(
       2,
-      (i) => CookieEntry(
+      (i) => CookieEntry.fromTrusted(
         name: 'c$i',
         value: 'v$i',
         domain: origin,
@@ -37,7 +37,7 @@ void main() {
       ),
     ),
     storage: [
-      StorageEntry(
+      StorageEntry.fromTrusted(
         key: 'k',
         value: 'v-$id',
         area: 'localStorage',

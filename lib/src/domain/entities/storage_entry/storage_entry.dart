@@ -4,10 +4,10 @@
 import 'package:zorphy_annotation/zorphy_annotation.dart';
 
 part 'storage_entry.zorphy.dart';
-part 'storage_entry.g.dart';
+
 
 /// StorageEntry entity
-@Zorphy(generateJson: true, generateCompareTo: true)
+@ZorphyValue()
 abstract class $StorageEntry {
   String get key;
   String get value;

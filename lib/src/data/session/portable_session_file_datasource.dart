@@ -53,11 +53,14 @@ class PortableSessionFileDataSource
   ) async {
     final existing = await store.load(params.id);
     if (existing == null) {
-      throw notFoundFailure(
-        'PortableSession "${params.id}" not found in the session store',
+      throw AppFailure.notFound(
+        message:
+            'PortableSession "${params.id}" not found in the session store',
+        resourceType: 'PortableSession',
+        resourceId: params.id,
       );
     }
-    final updated = params.data.applyTo(existing);
+    final updated = params.data.apply(existing);
     await store.save(updated);
     return updated;
   }

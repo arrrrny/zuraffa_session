@@ -29,7 +29,7 @@ void main() {
     String name,
     String origin, {
     int cookieCount = 1,
-  }) => PortableSession(
+  }) => PortableSession.fromTrusted(
     id: id,
     name: name,
     origin: origin,
@@ -37,7 +37,7 @@ void main() {
     updatedAt: 2000,
     cookies: List.generate(
       cookieCount,
-      (i) => CookieEntry(
+      (i) => CookieEntry.fromTrusted(
         name: 'cookie-$i',
         value: 'value-$i-$id',
         domain: origin,
@@ -48,13 +48,13 @@ void main() {
       ),
     ),
     storage: [
-      StorageEntry(
+      StorageEntry.fromTrusted(
         key: 'auth',
         value: 'token-$id',
         area: 'localStorage',
         origin: origin,
       ),
-      StorageEntry(
+      StorageEntry.fromTrusted(
         key: 'draft',
         value: 'note-$id',
         area: 'sessionStorage',

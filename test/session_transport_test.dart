@@ -4,7 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:test/test.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
-PortableSession sessionFor(String id, String origin) => PortableSession(
+PortableSession sessionFor(String id, String origin) => PortableSession.fromTrusted(
   id: id,
   name: 'N-$id',
   origin: origin,
@@ -12,7 +12,7 @@ PortableSession sessionFor(String id, String origin) => PortableSession(
   updatedAt: 2,
   cookies: List.generate(
     2,
-    (i) => CookieEntry(
+    (i) => CookieEntry.fromTrusted(
       name: 'c$i',
       value: 'v$i',
       domain: origin,
@@ -23,7 +23,7 @@ PortableSession sessionFor(String id, String origin) => PortableSession(
     ),
   ),
   storage: [
-    StorageEntry(
+    StorageEntry.fromTrusted(
       key: 'k',
       value: 'v-$id',
       area: 'localStorage',
@@ -173,14 +173,14 @@ void main() {
     test('save_normalizes_missing_cookie_path', () async {
       final storeDir = Directory('${tempDir.path}/store');
       final manager = SessionManager(port: FileSessionStore(storeDir));
-      final session = PortableSession(
+      final session = PortableSession.fromTrusted(
         id: 'n1',
         name: 'N1',
         origin: 'https://n.test',
         createdAt: 1,
         updatedAt: 2,
         cookies: [
-          CookieEntry(
+          CookieEntry.fromTrusted(
             name: 'c',
             value: 'v',
             domain: '.n.test',

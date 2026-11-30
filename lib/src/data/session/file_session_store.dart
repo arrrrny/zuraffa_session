@@ -35,7 +35,7 @@ class FileSessionStore implements SessionPort {
     final target = _fileFor(session.id);
     final tmp = File('${target.path}.tmp');
     // Atomic write: the rename is the commit point.
-    final map = session.toJson();
+    final map = session.toWire();
     // Embed the format version so a future reader can reject unsupported
     // formats (spec FR-011). Absent version = legacy (tolerated).
     map['formatVersion'] = PortableSessionArtifact.version;
@@ -119,7 +119,8 @@ class FileSessionStore implements SessionPort {
     if (id is! String || id.isEmpty) {
       throw const SessionFileException('session file has no valid id');
     }
-    return PortableSession.fromJson(decoded);
+    // TODO(trust-boundary): handle BoundaryErr
+    return PortableSession.fromWire(decoded).getOrThrow();
   }
 }
 

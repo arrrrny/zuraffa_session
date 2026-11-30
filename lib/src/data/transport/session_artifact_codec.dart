@@ -41,7 +41,7 @@ class SessionArtifactCodec {
   /// Canonical, stable JSON for [session] — same session always yields the same
   /// bytes so the checksum is reproducible.
   String _canonicalJson(PortableSession session) =>
-      jsonEncode(session.toJson());
+      jsonEncode(session.toWire());
 
   /// Integrity hash over the canonical session JSON (spec FR-010).
   String computeChecksum(PortableSession session) =>

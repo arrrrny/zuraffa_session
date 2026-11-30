@@ -1,24 +1,14 @@
-// dart format width=80
-// ignore_for_file: UNNECESSARY_CAST
-// ignore_for_file: type=lint
-
 part of 'storage_entry.dart';
 
-// **************************************************************************
-// ZorphyGenerator
-// **************************************************************************
-
-@JsonSerializable(explicitToJson: true, checked: true)
-class StorageEntry {
-  StorageEntry({
-    required String this.key,
-    required String this.value,
-    required String this.area,
-    required String this.origin,
+// ignore_for_file: UNNECESSARY_CAST
+// ignore_for_file: type=lint
+final class StorageEntry implements ZorphyValueBase {
+  const StorageEntry.fromTrusted({
+    required this.key,
+    required this.value,
+    required this.area,
+    required this.origin,
   });
-
-  factory StorageEntry.fromJson(Map<String, dynamic> json) =>
-      _$StorageEntryFromJson(json);
 
   final String key;
 
@@ -28,228 +18,333 @@ class StorageEntry {
 
   final String origin;
 
-  StorageEntry copyWith({
-    String? key,
-    String? value,
-    String? area,
-    String? origin,
-  }) {
-    return StorageEntry(
-      key: key ?? this.key,
-      value: value ?? this.value,
-      area: area ?? this.area,
-      origin: origin ?? this.origin,
-    );
-  }
+  static const StorageEntryLenses lenses = StorageEntryLenses();
 
-  StorageEntry copyWithStorageEntry({
-    String? key,
-    String? value,
-    String? area,
-    String? origin,
-  }) {
-    return copyWith(key: key, value: value, area: area, origin: origin);
-  }
-
-  StorageEntry patchWithStorageEntry([StorageEntryPatch? patchInput]) {
-    final _patcher = patchInput ?? StorageEntryPatch();
-    final _patchMap = _patcher.patchMap;
-    return StorageEntry(
-      key: _patchMap.containsKey(StorageEntry$.key)
-          ? ((_patchMap[StorageEntry$.key] is Function)
-                    ? _patchMap[StorageEntry$.key](this.key)
-                    : (_patchMap[StorageEntry$.key] is Patch)
-                    ? _patchMap[StorageEntry$.key].applyTo(this.key)
-                    : _patchMap[StorageEntry$.key])
-                as String
-          : this.key,
-      value: _patchMap.containsKey(StorageEntry$.value)
-          ? ((_patchMap[StorageEntry$.value] is Function)
-                    ? _patchMap[StorageEntry$.value](this.value)
-                    : (_patchMap[StorageEntry$.value] is Patch)
-                    ? _patchMap[StorageEntry$.value].applyTo(this.value)
-                    : _patchMap[StorageEntry$.value])
-                as String
-          : this.value,
-      area: _patchMap.containsKey(StorageEntry$.area)
-          ? ((_patchMap[StorageEntry$.area] is Function)
-                    ? _patchMap[StorageEntry$.area](this.area)
-                    : (_patchMap[StorageEntry$.area] is Patch)
-                    ? _patchMap[StorageEntry$.area].applyTo(this.area)
-                    : _patchMap[StorageEntry$.area])
-                as String
-          : this.area,
-      origin: _patchMap.containsKey(StorageEntry$.origin)
-          ? ((_patchMap[StorageEntry$.origin] is Function)
-                    ? _patchMap[StorageEntry$.origin](this.origin)
-                    : (_patchMap[StorageEntry$.origin] is Patch)
-                    ? _patchMap[StorageEntry$.origin].applyTo(this.origin)
-                    : _patchMap[StorageEntry$.origin])
-                as String
-          : this.origin,
-    );
-  }
+  StorageEntryCopyWith get copyWith => _StorageEntryCopyWith(this);
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is StorageEntry &&
-        key == other.key &&
-        value == other.value &&
-        area == other.area &&
-        origin == other.origin;
+        this.key == other.key &&
+        this.value == other.value &&
+        this.area == other.area &&
+        this.origin == other.origin;
   }
 
   @override
-  int get hashCode {
-    return Object.hash(this.key, this.value, this.area, this.origin);
-  }
+  int get hashCode => Object.hashAll([key, value, area, origin]);
 
   @override
-  String toString() {
-    return 'StorageEntry(' +
-        'key: ${key}' +
-        ', ' +
-        'value: ${value}' +
-        ', ' +
-        'area: ${area}' +
-        ', ' +
-        'origin: ${origin})';
-  }
+  String toString() =>
+      'StorageEntry(key: $key, value: $value, area: $area, origin: $origin)';
 
-  Map<String, dynamic> toJsonLean() {
-    final Map<String, dynamic> data = _$StorageEntryToJson(this);
-    _sanitizeJson(data);
-    return data;
-  }
-
-  dynamic _sanitizeJson(dynamic json) {
-    if (json is Map<String, dynamic>) {
-      json.remove('__typename');
-      return json..forEach((key, value) {
-        json[key] = _sanitizeJson(value);
-      });
-    } else if (json is List) {
-      return json.map((e) => _sanitizeJson(e)).toList();
+  static ZorphyBoundaryResult<StorageEntry> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    if (depth > maxDepth) {
+      return BoundaryErr<StorageEntry>(
+        targetType: 'StorageEntry',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
     }
-    return json;
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in raw.keys) {
+        if (!<String>{'key', 'value', 'area', 'origin'}.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_key = raw['key'];
+    final String? _key = _boundaryAs<String>(raw_key, '/key', violations);
+    final Object? raw_value = raw['value'];
+    final String? _value = _boundaryAs<String>(raw_value, '/value', violations);
+    final Object? raw_area = raw['area'];
+    final String? _area = _boundaryAs<String>(raw_area, '/area', violations);
+    final Object? raw_origin = raw['origin'];
+    final String? _origin = _boundaryAs<String>(
+      raw_origin,
+      '/origin',
+      violations,
+    );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<StorageEntry>(
+        targetType: 'StorageEntry',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<StorageEntry>(
+      StorageEntry.fromTrusted(
+        key: _key!,
+        value: _value!,
+        area: _area!,
+        origin: _origin!,
+      ),
+    );
   }
-}
 
-extension StorageEntryPropertyHelpers on StorageEntry {
-  bool get hasKey {
-    return this.key.isNotEmpty;
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth 64 while encoding StorageEntry',
+      );
+    }
+    final map = <String, Object?>{};
+    map['key'] = this.key;
+    map['value'] = this.value;
+    map['area'] = this.area;
+    map['origin'] = this.origin;
+    return map;
   }
 
-  bool get noKey {
-    return this.key.isEmpty;
+  static ZorphyBoundaryResult<StorageEntry> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return StorageEntry.fromWire(json);
   }
 
-  bool get hasValue {
-    return this.value.isNotEmpty;
-  }
-
-  bool get noValue {
-    return this.value.isEmpty;
-  }
-
-  bool get hasArea {
-    return this.area.isNotEmpty;
-  }
-
-  bool get noArea {
-    return this.area.isEmpty;
-  }
-
-  bool get hasOrigin {
-    return this.origin.isNotEmpty;
-  }
-
-  bool get noOrigin {
-    return this.origin.isEmpty;
-  }
-}
-
-extension StorageEntrySerialization on StorageEntry {
   Map<String, dynamic> toJson() {
-    return _$StorageEntryToJson(this);
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [StorageEntry].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<StorageEntry, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      '/key' => ZorphyLens<StorageEntry, Object?>(
+        path: '/key',
+        get: (root) => root.key,
+        set: (root, value) => root.copyWith(key: value as String),
+      ),
+      '/value' => ZorphyLens<StorageEntry, Object?>(
+        path: '/value',
+        get: (root) => root.value,
+        set: (root, value) => root.copyWith(value: value as String),
+      ),
+      '/area' => ZorphyLens<StorageEntry, Object?>(
+        path: '/area',
+        get: (root) => root.area,
+        set: (root, value) => root.copyWith(area: value as String),
+      ),
+      '/origin' => ZorphyLens<StorageEntry, Object?>(
+        path: '/origin',
+        get: (root) => root.origin,
+        set: (root, value) => root.copyWith(origin: value as String),
+      ),
+      _ => null,
+    };
   }
 }
 
-enum StorageEntry$ { key, value, area, origin }
+abstract interface class StorageEntryCopyWith {
+  StorageEntry call({String? key, String? value, String? area, String? origin});
+}
 
-class StorageEntryPatch extends PatchBase<StorageEntry, StorageEntry$> {
-  StorageEntry applyTo(StorageEntry entity) {
-    return entity.patchWithStorageEntry(this);
-  }
+final class _StorageEntryCopyWith implements StorageEntryCopyWith {
+  const _StorageEntryCopyWith(this._value);
 
-  StorageEntryPatch withKey(String? value) {
-    patchMap[StorageEntry$.key] = value;
-    return this;
-  }
+  final StorageEntry _value;
 
-  StorageEntryPatch withValue(String? value) {
-    patchMap[StorageEntry$.value] = value;
-    return this;
-  }
-
-  StorageEntryPatch withArea(String? value) {
-    patchMap[StorageEntry$.area] = value;
-    return this;
-  }
-
-  StorageEntryPatch withOrigin(String? value) {
-    patchMap[StorageEntry$.origin] = value;
-    return this;
+  @override
+  StorageEntry call({
+    Object? key,
+    Object? value,
+    Object? area,
+    Object? origin,
+  }) {
+    _value;
+    return StorageEntry.fromTrusted(
+      key: key == null ? _value.key : key as String,
+      value: value == null ? _value.value : value as String,
+      area: area == null ? _value.area : area as String,
+      origin: origin == null ? _value.origin : origin as String,
+    );
   }
 }
 
-/// Field descriptors for [StorageEntry] query construction
+
+class StorageEntryMockData {
+  StorageEntryMockData._();
+
+  static StorageEntry single({int seed = 0}) {
+    return StorageEntry.fromTrusted(
+      key: 'key-${seed}',
+      value: 'value-${seed}',
+      area: 'area-${seed}',
+      origin: 'origin-${seed}',
+    );
+  }
+
+  static List<StorageEntry> list({int count = 10}) {
+    return List<StorageEntry>.generate(count, (index) => single(seed: index));
+  }
+}
+
+
+String _boundaryDescribe(Object? value) {
+  if (value == null) return 'null';
+  final text = value.toString();
+  final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
+  return '${value.runtimeType} ("$clipped")';
+}
+
+T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
+  if (value is T) return value;
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: '$T',
+      actual: _boundaryDescribe(value),
+    ),
+  );
+  return null;
+}
+
+
+/// Typed lenses over [StorageEntry] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `StorageEntry.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class StorageEntryLenses {
+  const StorageEntryLenses();
+
+  ZorphyLens<StorageEntry, String> get key =>
+      const ZorphyLens<StorageEntry, String>(
+        path: '/key',
+        get: _getKey,
+        set: _setKey,
+      );
+
+  static String _getKey(StorageEntry root) => root.key;
+
+  static StorageEntry _setKey(StorageEntry root, String value) =>
+      root.copyWith(key: value);
+
+  ZorphyLens<StorageEntry, String> get value =>
+      const ZorphyLens<StorageEntry, String>(
+        path: '/value',
+        get: _getValue,
+        set: _setValue,
+      );
+
+  static String _getValue(StorageEntry root) => root.value;
+
+  static StorageEntry _setValue(StorageEntry root, String value) =>
+      root.copyWith(value: value);
+
+  ZorphyLens<StorageEntry, String> get area =>
+      const ZorphyLens<StorageEntry, String>(
+        path: '/area',
+        get: _getArea,
+        set: _setArea,
+      );
+
+  static String _getArea(StorageEntry root) => root.area;
+
+  static StorageEntry _setArea(StorageEntry root, String value) =>
+      root.copyWith(area: value);
+
+  ZorphyLens<StorageEntry, String> get origin =>
+      const ZorphyLens<StorageEntry, String>(
+        path: '/origin',
+        get: _getOrigin,
+        set: _setOrigin,
+      );
+
+  static String _getOrigin(StorageEntry root) => root.origin;
+
+  static StorageEntry _setOrigin(StorageEntry root, String value) =>
+      root.copyWith(origin: value);
+}
+
+
+/// Typed field descriptors over [StorageEntry] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `StorageEntryFields.all`.
 abstract final class StorageEntryFields {
-  static const key = Field<StorageEntry, String>('key', _$key);
+  static const ZorphyField<StorageEntry, String> key =
+      ZorphyField<StorageEntry, String>(
+        name: 'key',
+        jsonKey: 'key',
+        pointer: '/key',
+        get: _getKey,
+        set: _setKey,
+      );
 
-  static const value = Field<StorageEntry, String>('value', _$value);
+  static const ZorphyField<StorageEntry, String> value =
+      ZorphyField<StorageEntry, String>(
+        name: 'value',
+        jsonKey: 'value',
+        pointer: '/value',
+        get: _getValue,
+        set: _setValue,
+      );
 
-  static const area = Field<StorageEntry, String>('area', _$area);
+  static const ZorphyField<StorageEntry, String> area =
+      ZorphyField<StorageEntry, String>(
+        name: 'area',
+        jsonKey: 'area',
+        pointer: '/area',
+        get: _getArea,
+        set: _setArea,
+      );
 
-  static const origin = Field<StorageEntry, String>('origin', _$origin);
+  static const ZorphyField<StorageEntry, String> origin =
+      ZorphyField<StorageEntry, String>(
+        name: 'origin',
+        jsonKey: 'origin',
+        pointer: '/origin',
+        get: _getOrigin,
+        set: _setOrigin,
+      );
 
-  static String _$key(StorageEntry e) {
-    return e.key;
-  }
+  static final List<ZorphyField<StorageEntry, Object?>> all = List.unmodifiable(
+    [key.asObject, value.asObject, area.asObject, origin.asObject],
+  );
 
-  static String _$value(StorageEntry e) {
-    return e.value;
-  }
+  static String _getKey(StorageEntry root) => root.key;
 
-  static String _$area(StorageEntry e) {
-    return e.area;
-  }
+  static StorageEntry _setKey(StorageEntry root, String value) =>
+      root.copyWith(key: value);
 
-  static String _$origin(StorageEntry e) {
-    return e.origin;
-  }
-}
+  static String _getValue(StorageEntry root) => root.value;
 
-extension StorageEntryCompareE on StorageEntry {
-  Map<String, dynamic> compareToStorageEntry(StorageEntry other) {
-    final Map<String, dynamic> diff = {};
+  static StorageEntry _setValue(StorageEntry root, String value) =>
+      root.copyWith(value: value);
 
-    if (key != other.key) {
-      diff['key'] = () => other.key;
-    }
+  static String _getArea(StorageEntry root) => root.area;
 
-    if (value != other.value) {
-      diff['value'] = () => other.value;
-    }
+  static StorageEntry _setArea(StorageEntry root, String value) =>
+      root.copyWith(area: value);
 
-    if (area != other.area) {
-      diff['area'] = () => other.area;
-    }
+  static String _getOrigin(StorageEntry root) => root.origin;
 
-    if (origin != other.origin) {
-      diff['origin'] = () => other.origin;
-    }
-    return diff;
-  }
+  static StorageEntry _setOrigin(StorageEntry root, String value) =>
+      root.copyWith(origin: value);
 }
