@@ -61,7 +61,7 @@ final class PortableSession implements ZorphyEntityBase<String> {
 
   @override
   String toString() =>
-      'PortableSession(id: $id, name: $name, origin: $origin, createdAt: $createdAt, updatedAt: $updatedAt, cookies: $cookies, storage: $storage)';
+      'PortableSession(id: ${id}, name: ${name}, origin: ${origin}, createdAt: ${createdAt}, updatedAt: ${updatedAt}, cookies: ${cookies}, storage: ${storage})';
 
   String get principalKey => id;
 
@@ -72,6 +72,30 @@ final class PortableSession implements ZorphyEntityBase<String> {
     int maxDepth = 64,
   }) {
     final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
     if (depth > maxDepth) {
       return BoundaryErr<PortableSession>(
         targetType: 'PortableSession',
@@ -86,7 +110,7 @@ final class PortableSession implements ZorphyEntityBase<String> {
       );
     }
     if (mode == ZorphyWireMode.strict) {
-      for (final key in raw.keys) {
+      for (final key in rawMap.keys) {
         if (!<String>{
           'id',
           'name',
@@ -107,29 +131,29 @@ final class PortableSession implements ZorphyEntityBase<String> {
         }
       }
     }
-    final Object? raw_id = raw['id'];
+    final Object? raw_id = rawMap['id'];
     final String? _id = _boundaryAs<String>(raw_id, '/id', violations);
-    final Object? raw_name = raw['name'];
+    final Object? raw_name = rawMap['name'];
     final String? _name = _boundaryAs<String>(raw_name, '/name', violations);
-    final Object? raw_origin = raw['origin'];
+    final Object? raw_origin = rawMap['origin'];
     final String? _origin = _boundaryAs<String>(
       raw_origin,
       '/origin',
       violations,
     );
-    final Object? raw_createdAt = raw['createdAt'];
+    final Object? raw_createdAt = rawMap['createdAt'];
     final int? _createdAt = _boundaryAs<int>(
       raw_createdAt,
       '/createdAt',
       violations,
     );
-    final Object? raw_updatedAt = raw['updatedAt'];
+    final Object? raw_updatedAt = rawMap['updatedAt'];
     final int? _updatedAt = _boundaryAs<int>(
       raw_updatedAt,
       '/updatedAt',
       violations,
     );
-    final Object? raw_cookies = raw['cookies'];
+    final Object? raw_cookies = rawMap['cookies'];
     List<CookieEntry>? _cookies;
     final list_cookies = _boundaryList(raw_cookies, '/cookies', violations);
     if (list_cookies != null) {
@@ -157,7 +181,7 @@ final class PortableSession implements ZorphyEntityBase<String> {
       }
       _cookies = decoded_cookies;
     }
-    final Object? raw_storage = raw['storage'];
+    final Object? raw_storage = rawMap['storage'];
     List<StorageEntry>? _storage;
     final list_storage = _boundaryList(raw_storage, '/storage', violations);
     if (list_storage != null) {
@@ -324,6 +348,7 @@ final class _PortableSessionCopyWith implements PortableSessionCopyWith {
     );
   }
 }
+
 
 final class PortableSessionPatch implements ZorphyPatch<PortableSession> {
   PortableSessionPatch({
@@ -795,6 +820,7 @@ class PortableSessionWireFixtures {
   }
 }
 
+
 String _boundaryDescribe(Object? value) {
   if (value == null) return 'null';
   final text = value.toString();
@@ -862,6 +888,7 @@ List<Object?>? _boundaryList(
   );
   return null;
 }
+
 
 /// Typed lenses over [PortableSession] — one per writable field.
 ///
@@ -958,6 +985,7 @@ final class PortableSessionLenses {
     List<StorageEntry> value,
   ) => root.copyWith(storage: value);
 }
+
 
 /// Typed field descriptors over [PortableSession] — one
 /// `ZorphyField` per payload field, inherited fields
@@ -1081,6 +1109,7 @@ abstract final class PortableSessionFields {
   ) => root.copyWith(storage: value);
 }
 
+
 /// The reflection-free descriptor for [PortableSession] (issue #251).
 final class _PortableSessionDescriptor
     implements ZorphyEntityDescriptor<PortableSession> {
@@ -1088,6 +1117,15 @@ final class _PortableSessionDescriptor
 
   String get typeName {
     return 'PortableSession';
+  }
+
+  int get schemaVersion {
+    return 1;
+  }
+
+  Map<String, Object?> Function(Map<String, Object?> raw, int fromVersion)?
+  get migrateWire {
+    return null;
   }
 
   Field<PortableSession, Object?> get principalKeyField {

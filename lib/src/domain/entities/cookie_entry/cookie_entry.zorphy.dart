@@ -59,7 +59,7 @@ final class CookieEntry implements ZorphyValueBase {
 
   @override
   String toString() =>
-      'CookieEntry(name: $name, value: $value, domain: $domain, path: $path, expiresAt: $expiresAt, secure: $secure, httpOnly: $httpOnly)';
+      'CookieEntry(name: ${name}, value: ${value}, domain: ${domain}, path: ${path}, expiresAt: ${expiresAt}, secure: ${secure}, httpOnly: ${httpOnly})';
 
   static ZorphyBoundaryResult<CookieEntry> fromWire(
     Map<String, Object?> raw, {
@@ -68,6 +68,30 @@ final class CookieEntry implements ZorphyValueBase {
     int maxDepth = 64,
   }) {
     final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
     if (depth > maxDepth) {
       return BoundaryErr<CookieEntry>(
         targetType: 'CookieEntry',
@@ -82,7 +106,7 @@ final class CookieEntry implements ZorphyValueBase {
       );
     }
     if (mode == ZorphyWireMode.strict) {
-      for (final key in raw.keys) {
+      for (final key in rawMap.keys) {
         if (!<String>{
           'name',
           'value',
@@ -103,26 +127,26 @@ final class CookieEntry implements ZorphyValueBase {
         }
       }
     }
-    final Object? raw_name = raw['name'];
+    final Object? raw_name = rawMap['name'];
     final String? _name = _boundaryAs<String>(raw_name, '/name', violations);
-    final Object? raw_value = raw['value'];
+    final Object? raw_value = rawMap['value'];
     final String? _value = _boundaryAs<String>(raw_value, '/value', violations);
-    final Object? raw_domain = raw['domain'];
+    final Object? raw_domain = rawMap['domain'];
     final String? _domain = _boundaryAs<String>(
       raw_domain,
       '/domain',
       violations,
     );
-    final Object? raw_path = raw['path'];
+    final Object? raw_path = rawMap['path'];
     final String? _path = _boundaryAs<String>(raw_path, '/path', violations);
-    final Object? raw_expiresAt = raw['expiresAt'];
+    final Object? raw_expiresAt = rawMap['expiresAt'];
     int? _expiresAt;
     if (raw_expiresAt != null) {
       _expiresAt = _boundaryAs<int>(raw_expiresAt, '/expiresAt', violations);
     }
-    final Object? raw_secure = raw['secure'];
+    final Object? raw_secure = rawMap['secure'];
     final bool? _secure = _boundaryAs<bool>(raw_secure, '/secure', violations);
-    final Object? raw_httpOnly = raw['httpOnly'];
+    final Object? raw_httpOnly = rawMap['httpOnly'];
     final bool? _httpOnly = _boundaryAs<bool>(
       raw_httpOnly,
       '/httpOnly',
@@ -265,6 +289,7 @@ final class _CookieEntryCopyWith implements CookieEntryCopyWith {
   }
 }
 
+
 class CookieEntryMockData {
   CookieEntryMockData._();
 
@@ -276,7 +301,7 @@ class CookieEntryMockData {
       path: 'path-${seed}',
       expiresAt: seed % 97 + 919,
       secure: (seed + 367) % 2 == 0,
-      httpOnly: (seed + 76) % 2 == 0,
+      httpOnly: seed.isEven,
     );
   }
 
@@ -284,6 +309,7 @@ class CookieEntryMockData {
     return List<CookieEntry>.generate(count, (index) => single(seed: index));
   }
 }
+
 
 String _boundaryDescribe(Object? value) {
   if (value == null) return 'null';
@@ -303,6 +329,7 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   );
   return null;
 }
+
 
 /// Typed lenses over [CookieEntry] — one per writable field.
 ///
@@ -395,6 +422,7 @@ final class CookieEntryLenses {
   static CookieEntry _setHttpOnly(CookieEntry root, bool value) =>
       root.copyWith(httpOnly: value);
 }
+
 
 /// Typed field descriptors over [CookieEntry] — one
 /// `ZorphyField` per payload field, inherited fields

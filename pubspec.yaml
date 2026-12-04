@@ -1,6 +1,6 @@
 name: zuraffa_session
 description: Secure, persistent session management for the Zuraffa ecosystem with encrypted local storage and auth-ready lifecycle hooks.
-version: 8.0.0-dev.1
+version: 8.0.0-dev.2
 homepage: https://zuraffa.com
 
 environment:

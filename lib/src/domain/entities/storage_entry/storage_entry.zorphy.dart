@@ -37,7 +37,7 @@ final class StorageEntry implements ZorphyValueBase {
 
   @override
   String toString() =>
-      'StorageEntry(key: $key, value: $value, area: $area, origin: $origin)';
+      'StorageEntry(key: ${key}, value: ${value}, area: ${area}, origin: ${origin})';
 
   static ZorphyBoundaryResult<StorageEntry> fromWire(
     Map<String, Object?> raw, {
@@ -46,6 +46,30 @@ final class StorageEntry implements ZorphyValueBase {
     int maxDepth = 64,
   }) {
     final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
+    }
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
     if (depth > maxDepth) {
       return BoundaryErr<StorageEntry>(
         targetType: 'StorageEntry',
@@ -60,7 +84,7 @@ final class StorageEntry implements ZorphyValueBase {
       );
     }
     if (mode == ZorphyWireMode.strict) {
-      for (final key in raw.keys) {
+      for (final key in rawMap.keys) {
         if (!<String>{'key', 'value', 'area', 'origin'}.contains(key)) {
           violations.add(
             FieldViolation(
@@ -73,13 +97,13 @@ final class StorageEntry implements ZorphyValueBase {
         }
       }
     }
-    final Object? raw_key = raw['key'];
+    final Object? raw_key = rawMap['key'];
     final String? _key = _boundaryAs<String>(raw_key, '/key', violations);
-    final Object? raw_value = raw['value'];
+    final Object? raw_value = rawMap['value'];
     final String? _value = _boundaryAs<String>(raw_value, '/value', violations);
-    final Object? raw_area = raw['area'];
+    final Object? raw_area = rawMap['area'];
     final String? _area = _boundaryAs<String>(raw_area, '/area', violations);
-    final Object? raw_origin = raw['origin'];
+    final Object? raw_origin = rawMap['origin'];
     final String? _origin = _boundaryAs<String>(
       raw_origin,
       '/origin',
@@ -184,6 +208,7 @@ final class _StorageEntryCopyWith implements StorageEntryCopyWith {
   }
 }
 
+
 class StorageEntryMockData {
   StorageEntryMockData._();
 
@@ -200,6 +225,7 @@ class StorageEntryMockData {
     return List<StorageEntry>.generate(count, (index) => single(seed: index));
   }
 }
+
 
 String _boundaryDescribe(Object? value) {
   if (value == null) return 'null';
@@ -219,6 +245,7 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   );
   return null;
 }
+
 
 /// Typed lenses over [StorageEntry] — one per writable field.
 ///
@@ -275,6 +302,7 @@ final class StorageEntryLenses {
   static StorageEntry _setOrigin(StorageEntry root, String value) =>
       root.copyWith(origin: value);
 }
+
 
 /// Typed field descriptors over [StorageEntry] — one
 /// `ZorphyField` per payload field, inherited fields
