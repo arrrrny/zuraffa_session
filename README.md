@@ -15,46 +15,65 @@
 
 Portable browser sessions for the Zuraffa ecosystem — self-contained units of webview state (cookies + DOM storage) that persist to a relocatable store and reload onto a specific site.
 
-Built for consumers like `zikzak_inappwebview` and the `forklift` orchestrator (multiple cloaked browser profiles that must survive restarts), and constructed entirely with the `zfa` clean-architecture CLI: entities, datasources, repositories, and usecases are generated; the hand-written layer is the `SessionPort` contract, the file-backed store, the `SessionManager` facade, the transport codec, the validation layer, and DI wiring.
+Built for consumers like `zikzak_inappwebview` and the `forklift` orchestrator (multiple cloaked browser profiles that must survive restarts). Entities are generated with the `zfa` clean-architecture CLI; the hand-written layer is the `SessionPort` contract, the file-backed store, the `SessionManager` facade, the transport codec, the validation layer, the v8 secure-session boundary, and the `SessionModule` composition unit.
 
 ## Usage
 
+Composition is module-based: `SessionModule` is a `ZfaModule` that registers the
+session entity descriptors and owns the async lifecycle of the file-backed
+store. Its typed `SessionScope` is the only way to reach the services — there is
+no global locator.
+
 ```dart
-import 'package:get_it/get_it.dart';
+import 'dart:io';
+
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
-final getIt = GetIt.instance;
-await registerSessionDependencies(
-  getIt,
-  storeDir: Directory('/path/to/session-store'),
-);
+final module = SessionModule(storeDir: Directory('/path/to/session-store'));
+final started = await module.start(ZfaContext.root());
+if (started case Err(:final failure)) throw StateError('$failure');
 
-final sessions = getIt<SessionPort>();
+final sessions = module.scope!.port;
+final ctx = ZfaContext.root();
 
 // Save a session (self-contained: cookies + storage + metadata).
-await sessions.save(PortableSession(
-  id: 'browser-a',
-  name: 'Account A',
-  origin: 'https://app.example.com',
-  createdAt: DateTime.now().millisecondsSinceEpoch,
-  updatedAt: DateTime.now().millisecondsSinceEpoch,
-  cookies: [CookieEntry(
-    name: 'sid', value: '...', domain: '.example.com',
-    path: '/', secure: true, httpOnly: false,
-  )],
-  storage: [StorageEntry(
-    key: 'auth', value: 'token', area: 'localStorage',
+final saved = await sessions.save(
+  PortableSession.fromTrusted(
+    id: 'browser-a',
+    name: 'Account A',
     origin: 'https://app.example.com',
-  )],
-));
+    createdAt: DateTime.now().millisecondsSinceEpoch,
+    updatedAt: DateTime.now().millisecondsSinceEpoch,
+    cookies: [
+      CookieEntry.fromTrusted(
+        name: 'sid', value: '...', domain: '.example.com',
+        path: '/', expiresAt: null, secure: true, httpOnly: false,
+      ),
+    ],
+    storage: [
+      StorageEntry.fromTrusted(
+        key: 'auth', value: 'token', area: 'localStorage',
+        origin: 'https://app.example.com',
+      ),
+    ],
+  ),
+  ctx,
+);
 
 // After a restart (or from another consumer sharing the store):
-final restored = await sessions.load('browser-a');
+final restored = (await sessions.load('browser-a', ctx)).valueOrNull;
 
 // Inventory and cleanup.
-final all = await sessions.list();
-await sessions.delete('browser-a');
+final all = (await sessions.list(ctx)).valueOrNull;
+await sessions.delete('browser-a', ctx);
+
+await module.stop(); // idempotent
 ```
+
+Every official port method takes a trailing `ZfaContext` and returns
+`Result<T, AppFailure>`: a cancelled context is an `Err` carrying its typed
+failure, and a storage error is an `Err` carrying `AppFailure.storage`.
 
 ### Transportable sessions (export / import)
 
@@ -64,36 +83,36 @@ relocatable transport format — a versioned, checksummed
 backup media.
 
 ```dart
-final getIt = GetIt.asNewInstance(); // or GetIt.instance
-await registerSessionDependencies(getIt, storeDir: Directory('/path/to/store'));
-final manager = getIt<SessionManager>();
+final manager = module.scope!.manager;
 
-await manager.save(session);
+await manager.save(session, ctx);
 
 // Export to a portable, relocatable artifact.
-final artifact = await manager.export(session.id);
-final wire = SessionArtifactCodec().encode(artifact); // JSON string
+final artifact = (await manager.export(session.id, ctx)).valueOrNull!;
+final wire = const SessionArtifactCodec().encode(artifact); // JSON string
 
 // On another consumer / machine: decode and import.
-final received = SessionArtifactCodec().decode(wire);
-final imported = await manager.import(received);
+final received = const SessionArtifactCodec().decode(wire);
+final imported = (await manager.import(received, ctx)).valueOrNull;
 // `imported` restores the session; id collisions are resolved to a new id
 // so an existing session is never overwritten.
 ```
 
 The artifact is integrity-verified on import: a tampered checksum or an
-unsupported `formatVersion` is rejected (`SessionChecksumException` /
-`SessionUnsupportedVersionException`). Saves are validated and normalized
+unsupported `formatVersion` is an `Err` with code `session.malformed` /
+`session.unsupported`. Saves are validated and normalized
 (`SessionValidator`): empty cookie paths default to `/`, storage areas are
 canonicalized.
 
 ## Design
 
+- **`SessionModule`** — the `ZfaModule` composition unit (`id: 'zuraffa_session'`): registers the entity descriptors, opens the file-backed store on `start`, releases the scope on an idempotent `stop`.
+- **`SessionScope`** — the typed, constructor-injected root: the `SessionPort`, the secure store, the `SessionManager` facade and the `SessionService`.
 - **`SessionManager`** — the consumer-facing facade over the store and transport: `save`/`load`/`list`/`delete`, plus `export`/`import` for moving sessions across consumers. Validates and normalizes on save; verifies integrity on import.
 - **`SessionPort`** — the general contract (`save`/`load`/`list`/`delete`), independent of browser or filesystem internals. When Zuraffa ships its own generic session interface, this port becomes one adapter of it.
 - **`FileSessionStore`** — one JSON file per session under `<storeDir>/sessions/`: self-contained, copyable, relocatable units. Atomic writes (tmp + rename) so a mid-write crash never leaves a half-session; corrupt files are skipped and reported without affecting other sessions.
-- **Generated stack** — `PortableSession`/`CookieEntry`/`StorageEntry` entities, the datasource interface, repository, and usecases come from `zfa entity create` / `zfa make` (see `lib/src/`); `PortableSessionFileDataSource` bridges the generated contract onto the store.
+- **Generated entities** — `PortableSession`/`CookieEntry`/`StorageEntry` come from `zfa entity create` and are regenerated with `dart run build_runner build`; never edited by hand.
 
 ## Status
 
-Standalone package under active development (spec `specs/001-portable-browser-sessions`). Depends on the hosted `zuraffa: ^7.6.1` constraint; consumers that declare their own `zuraffa` constraint keep resolving `zuraffa_session 7.6.1`.
+Standalone package under active development (spec `specs/001-portable-browser-sessions`). Depends strictly on `zuraffa_core: ^8.0.0-dev.33` (never `package:zuraffa`, never `get_it`, never Flutter).

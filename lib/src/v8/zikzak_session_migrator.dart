@@ -1,3 +1,5 @@
+import 'package:zuraffa_core/runtime.dart';
+
 import 'session_failure.dart';
 import 'session_material.dart';
 import 'session_metadata.dart';
@@ -13,36 +15,45 @@ import 'session_snapshot.dart';
 /// stamped with profile `default` and no expiry, cookies become [CookieRecord]s
 /// and each storage area becomes a [StoragePartition].
 ///
-/// An unsupported `version` throws a typed [SessionFailure] (`unsupported`);
-/// a structurally invalid fixture throws `malformed` — never a raw cast error.
+/// The outcome is typed: an unsupported `version` is an `Err` carrying
+/// `session.unsupported`, a structurally invalid fixture an `Err` carrying
+/// `session.malformed` — never a raw cast error.
 class ZikzakSessionMigrator {
   /// Highest zikzak_session-era fixture version this migrator reads.
   static const int supportedVersion = 1;
 
   const ZikzakSessionMigrator();
 
-  SessionSnapshot migrate(Map<String, dynamic> fixture) {
+  Result<SessionSnapshot, AppFailure> migrate(Map<String, dynamic> fixture) {
+    try {
+      return Ok<SessionSnapshot, AppFailure>(_migrate(fixture));
+    } on AppFailure catch (failure) {
+      return Err<SessionSnapshot, AppFailure>(failure);
+    }
+  }
+
+  SessionSnapshot _migrate(Map<String, dynamic> fixture) {
     final version = fixture['version'];
     if (version is! int || version > supportedVersion) {
-      throw SessionFailure.unsupported('version ${version ?? 'missing'}');
+      throw SessionFailures.unsupported();
     }
     final id = fixture['id'];
     final origin = fixture['origin'];
     if (id is! String || id.isEmpty || origin is! String || origin.isEmpty) {
-      throw SessionFailure.malformed('missing id or origin');
+      throw SessionFailures.malformed('/id');
     }
 
     final cookies = <CookieRecord>[];
     final rawCookies = fixture['cookies'];
     // A present-but-wrong-type key is structurally invalid, not absent — it
-    // throws `malformed` per the class contract instead of yielding empty.
+    // fails `malformed` per the class contract instead of yielding empty.
     if (rawCookies != null && rawCookies is! List) {
-      throw SessionFailure.malformed('cookies is not a list');
+      throw SessionFailures.malformed('/cookies');
     }
     if (rawCookies is List) {
       for (final raw in rawCookies) {
         if (raw is! Map<String, dynamic>) {
-          throw SessionFailure.malformed('cookie is not an object');
+          throw SessionFailures.malformed('/cookies');
         }
         cookies.add(_cookie(raw));
       }
@@ -51,12 +62,12 @@ class ZikzakSessionMigrator {
     final partitions = <StoragePartition>[];
     final rawStorage = fixture['storage'];
     if (rawStorage != null && rawStorage is! Map) {
-      throw SessionFailure.malformed('storage is not a map');
+      throw SessionFailures.malformed('/storage');
     }
     if (rawStorage is Map) {
       rawStorage.forEach((area, value) {
         if (area is! String || value is! Map) {
-          throw SessionFailure.malformed('storage area is malformed');
+          throw SessionFailures.malformed('/storage');
         }
         final entries = value.entries
             .map((e) => StorageRecord(key: '${e.key}', value: '${e.value}'))
@@ -88,7 +99,7 @@ class ZikzakSessionMigrator {
     final value = raw['value'];
     final domain = raw['domain'];
     if (name is! String || value is! String || domain is! String) {
-      throw SessionFailure.malformed('cookie missing name/value/domain');
+      throw SessionFailures.malformed('/cookies/name');
     }
     return CookieRecord(
       name: name,

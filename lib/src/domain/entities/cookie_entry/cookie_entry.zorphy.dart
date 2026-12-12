@@ -1,3 +1,4 @@
+// dart format width=80
 part of 'cookie_entry.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
@@ -37,6 +38,20 @@ final class CookieEntry implements ZorphyValueBase {
   final bool httpOnly;
 
   static const CookieEntryLenses lenses = CookieEntryLenses();
+
+  static const String namePointer = '/name';
+
+  static const String valuePointer = '/value';
+
+  static const String domainPointer = '/domain';
+
+  static const String pathPointer = '/path';
+
+  static const String expiresAtPointer = '/expiresAt';
+
+  static const String securePointer = '/secure';
+
+  static const String httpOnlyPointer = '/httpOnly';
 
   CookieEntryCopyWith get copyWith => _CookieEntryCopyWith(this);
 
@@ -128,28 +143,48 @@ final class CookieEntry implements ZorphyValueBase {
       }
     }
     final Object? raw_name = rawMap['name'];
-    final String? _name = _boundaryAs<String>(raw_name, '/name', violations);
+    final String? _name = _boundaryAs<String>(
+      raw_name,
+      namePointer,
+      violations,
+    );
     final Object? raw_value = rawMap['value'];
-    final String? _value = _boundaryAs<String>(raw_value, '/value', violations);
+    final String? _value = _boundaryAs<String>(
+      raw_value,
+      valuePointer,
+      violations,
+    );
     final Object? raw_domain = rawMap['domain'];
     final String? _domain = _boundaryAs<String>(
       raw_domain,
-      '/domain',
+      domainPointer,
       violations,
     );
     final Object? raw_path = rawMap['path'];
-    final String? _path = _boundaryAs<String>(raw_path, '/path', violations);
+    final String? _path = _boundaryAs<String>(
+      raw_path,
+      pathPointer,
+      violations,
+    );
     final Object? raw_expiresAt = rawMap['expiresAt'];
     int? _expiresAt;
     if (raw_expiresAt != null) {
-      _expiresAt = _boundaryAs<int>(raw_expiresAt, '/expiresAt', violations);
+      _expiresAt = _boundaryAs<int>(
+        raw_expiresAt,
+        expiresAtPointer,
+        violations,
+      );
     }
     final Object? raw_secure = rawMap['secure'];
-    final bool? _secure = _boundaryAs<bool>(raw_secure, '/secure', violations);
+    final bool? _secure = _boundaryAs<bool>(
+      raw_secure,
+      securePointer,
+      violations,
+    );
     final Object? raw_httpOnly = rawMap['httpOnly'];
     final bool? _httpOnly = _boundaryAs<bool>(
       raw_httpOnly,
-      '/httpOnly',
+      httpOnlyPointer,
       violations,
     );
     if (violations.isNotEmpty) {
@@ -174,7 +209,7 @@ final class CookieEntry implements ZorphyValueBase {
   Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
     if (depth > maxDepth) {
       throw StateError(
-        'max_depth_exceeded: depth $depth > maxDepth 64 while encoding CookieEntry',
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding CookieEntry',
       );
     }
     final map = <String, Object?>{};
@@ -207,38 +242,38 @@ final class CookieEntry implements ZorphyValueBase {
   /// A pointer this node does not carry answers `null`.
   static ZorphyLens<CookieEntry, Object?>? resolvePath(String pointer) {
     return switch (pointer) {
-      '/name' => ZorphyLens<CookieEntry, Object?>(
-        path: '/name',
+      namePointer => ZorphyLens<CookieEntry, Object?>(
+        path: namePointer,
         get: (root) => root.name,
         set: (root, value) => root.copyWith(name: value as String),
       ),
-      '/value' => ZorphyLens<CookieEntry, Object?>(
-        path: '/value',
+      valuePointer => ZorphyLens<CookieEntry, Object?>(
+        path: valuePointer,
         get: (root) => root.value,
         set: (root, value) => root.copyWith(value: value as String),
       ),
-      '/domain' => ZorphyLens<CookieEntry, Object?>(
-        path: '/domain',
+      domainPointer => ZorphyLens<CookieEntry, Object?>(
+        path: domainPointer,
         get: (root) => root.domain,
         set: (root, value) => root.copyWith(domain: value as String),
       ),
-      '/path' => ZorphyLens<CookieEntry, Object?>(
-        path: '/path',
+      pathPointer => ZorphyLens<CookieEntry, Object?>(
+        path: pathPointer,
         get: (root) => root.path,
         set: (root, value) => root.copyWith(path: value as String),
       ),
-      '/expiresAt' => ZorphyLens<CookieEntry, Object?>(
-        path: '/expiresAt',
+      expiresAtPointer => ZorphyLens<CookieEntry, Object?>(
+        path: expiresAtPointer,
         get: (root) => root.expiresAt,
         set: (root, value) => root.copyWith(expiresAt: value as int?),
       ),
-      '/secure' => ZorphyLens<CookieEntry, Object?>(
-        path: '/secure',
+      securePointer => ZorphyLens<CookieEntry, Object?>(
+        path: securePointer,
         get: (root) => root.secure,
         set: (root, value) => root.copyWith(secure: value as bool),
       ),
-      '/httpOnly' => ZorphyLens<CookieEntry, Object?>(
-        path: '/httpOnly',
+      httpOnlyPointer => ZorphyLens<CookieEntry, Object?>(
+        path: httpOnlyPointer,
         get: (root) => root.httpOnly,
         set: (root, value) => root.copyWith(httpOnly: value as bool),
       ),
@@ -289,11 +324,10 @@ final class _CookieEntryCopyWith implements CookieEntryCopyWith {
   }
 }
 
-
 class CookieEntryMockData {
   CookieEntryMockData._();
 
-  static CookieEntry single({int seed = 0}) {
+  static CookieEntry single({int seed = 0, int depth = 0}) {
     return CookieEntry.fromTrusted(
       name: 'name-${seed}',
       value: 'value-${seed}',
@@ -305,11 +339,18 @@ class CookieEntryMockData {
     );
   }
 
+  static CookieEntry? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
   static List<CookieEntry> list({int count = 10}) {
     return List<CookieEntry>.generate(count, (index) => single(seed: index));
   }
 }
-
 
 String _boundaryDescribe(Object? value) {
   if (value == null) return 'null';
@@ -330,7 +371,6 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-
 /// Typed lenses over [CookieEntry] — one per writable field.
 ///
 /// Compose with `then` to reach a nested value:
@@ -340,7 +380,7 @@ final class CookieEntryLenses {
 
   ZorphyLens<CookieEntry, String> get name =>
       const ZorphyLens<CookieEntry, String>(
-        path: '/name',
+        path: CookieEntry.namePointer,
         get: _getName,
         set: _setName,
       );
@@ -352,7 +392,7 @@ final class CookieEntryLenses {
 
   ZorphyLens<CookieEntry, String> get value =>
       const ZorphyLens<CookieEntry, String>(
-        path: '/value',
+        path: CookieEntry.valuePointer,
         get: _getValue,
         set: _setValue,
       );
@@ -364,7 +404,7 @@ final class CookieEntryLenses {
 
   ZorphyLens<CookieEntry, String> get domain =>
       const ZorphyLens<CookieEntry, String>(
-        path: '/domain',
+        path: CookieEntry.domainPointer,
         get: _getDomain,
         set: _setDomain,
       );
@@ -376,7 +416,7 @@ final class CookieEntryLenses {
 
   ZorphyLens<CookieEntry, String> get path =>
       const ZorphyLens<CookieEntry, String>(
-        path: '/path',
+        path: CookieEntry.pathPointer,
         get: _getPath,
         set: _setPath,
       );
@@ -388,7 +428,7 @@ final class CookieEntryLenses {
 
   ZorphyLens<CookieEntry, int?> get expiresAt =>
       const ZorphyLens<CookieEntry, int?>(
-        path: '/expiresAt',
+        path: CookieEntry.expiresAtPointer,
         get: _getExpiresAt,
         set: _setExpiresAt,
       );
@@ -400,7 +440,7 @@ final class CookieEntryLenses {
 
   ZorphyLens<CookieEntry, bool> get secure =>
       const ZorphyLens<CookieEntry, bool>(
-        path: '/secure',
+        path: CookieEntry.securePointer,
         get: _getSecure,
         set: _setSecure,
       );
@@ -412,7 +452,7 @@ final class CookieEntryLenses {
 
   ZorphyLens<CookieEntry, bool> get httpOnly =>
       const ZorphyLens<CookieEntry, bool>(
-        path: '/httpOnly',
+        path: CookieEntry.httpOnlyPointer,
         get: _getHttpOnly,
         set: _setHttpOnly,
       );
@@ -422,7 +462,6 @@ final class CookieEntryLenses {
   static CookieEntry _setHttpOnly(CookieEntry root, bool value) =>
       root.copyWith(httpOnly: value);
 }
-
 
 /// Typed field descriptors over [CookieEntry] — one
 /// `ZorphyField` per payload field, inherited fields
@@ -436,7 +475,7 @@ abstract final class CookieEntryFields {
       ZorphyField<CookieEntry, String>(
         name: 'name',
         jsonKey: 'name',
-        pointer: '/name',
+        pointer: CookieEntry.namePointer,
         get: _getName,
         set: _setName,
       );
@@ -445,7 +484,7 @@ abstract final class CookieEntryFields {
       ZorphyField<CookieEntry, String>(
         name: 'value',
         jsonKey: 'value',
-        pointer: '/value',
+        pointer: CookieEntry.valuePointer,
         get: _getValue,
         set: _setValue,
       );
@@ -454,7 +493,7 @@ abstract final class CookieEntryFields {
       ZorphyField<CookieEntry, String>(
         name: 'domain',
         jsonKey: 'domain',
-        pointer: '/domain',
+        pointer: CookieEntry.domainPointer,
         get: _getDomain,
         set: _setDomain,
       );
@@ -463,7 +502,7 @@ abstract final class CookieEntryFields {
       ZorphyField<CookieEntry, String>(
         name: 'path',
         jsonKey: 'path',
-        pointer: '/path',
+        pointer: CookieEntry.pathPointer,
         get: _getPath,
         set: _setPath,
       );
@@ -472,7 +511,7 @@ abstract final class CookieEntryFields {
       ZorphyField<CookieEntry, int?>(
         name: 'expiresAt',
         jsonKey: 'expiresAt',
-        pointer: '/expiresAt',
+        pointer: CookieEntry.expiresAtPointer,
         get: _getExpiresAt,
         set: _setExpiresAt,
       );
@@ -481,7 +520,7 @@ abstract final class CookieEntryFields {
       ZorphyField<CookieEntry, bool>(
         name: 'secure',
         jsonKey: 'secure',
-        pointer: '/secure',
+        pointer: CookieEntry.securePointer,
         get: _getSecure,
         set: _setSecure,
       );
@@ -490,7 +529,7 @@ abstract final class CookieEntryFields {
       ZorphyField<CookieEntry, bool>(
         name: 'httpOnly',
         jsonKey: 'httpOnly',
-        pointer: '/httpOnly',
+        pointer: CookieEntry.httpOnlyPointer,
         get: _getHttpOnly,
         set: _setHttpOnly,
       );

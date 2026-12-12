@@ -1,45 +1,64 @@
-import 'package:zuraffa/zuraffa.dart';
+import 'package:zuraffa_core/durable.dart';
+import 'package:zuraffa_core/runtime.dart';
 
 import '../domain/entities/portable_session/portable_session.dart';
+import '../session_guard.dart';
 import 'in_memory_session_store.dart';
 import 'session_failure.dart';
 import 'session_snapshot.dart';
 import 'session_store_port.dart';
 
+/// How a [MockSessionBackend] behaves (SES-V8-000, AC4).
+sealed class MockScenarioPolicy {
+  const MockScenarioPolicy();
+}
+
+/// Every operation succeeds.
+final class MockNominalScenario extends MockScenarioPolicy {
+  const MockNominalScenario();
+}
+
+/// Every write fails with a typed backend failure.
+final class MockFailingScenario extends MockScenarioPolicy {
+  const MockFailingScenario();
+}
+
+/// Succeeds for [callsBeforeCrash] writes, then fails (a simulated crash).
+final class MockCrashAfterScenario extends MockScenarioPolicy {
+  const MockCrashAfterScenario(this.callsBeforeCrash);
+
+  final int callsBeforeCrash;
+}
+
 /// Deterministic mock [SessionStorePort] for contract tests (SES-V8-000, AC4).
 ///
-/// The mock is **mock-first over a real [ZfaStore]**: a `ZfaBackend` partition
-/// over entity type [PortableSession] indexes the non-sensitive metadata
-/// documents, so a test can assert store visibility through the same primitive
-/// production uses — there is no standalone parallel map for metadata. The
-/// sensitive snapshot is held by an [InMemorySessionStore] delegate.
+/// The mock is **mock-first over a real [ZfaStore]**: a partition over entity
+/// type [PortableSession] indexes the non-sensitive metadata documents, so a
+/// test can assert store visibility through the same primitive production
+/// uses — there is no standalone parallel map for metadata. The sensitive
+/// snapshot is held by an [InMemorySessionStore] delegate.
 ///
-/// A [MockScenarioPolicy] governs behaviour:
-/// - `nominal` — every operation succeeds.
-/// - `failing` — a write surfaces a typed [SessionFailure].
-/// - `crashAfter(n)` — succeeds for `n` writes, then fails.
-/// - `corruptBoundary` — behaves nominally for the store (the boundary decode
-///   is exercised by the entity codec tests, not the session store).
+/// A [MockScenarioPolicy] governs behaviour: nominal (every operation
+/// succeeds), failing (a write is a typed backend failure), or crash-after(n)
+/// (succeeds for n writes, then fails).
 class MockSessionBackend implements SessionStorePort {
   MockSessionBackend({MockScenarioPolicy? scenario})
     : _scenario = scenario ?? const MockNominalScenario(),
       _delegate = InMemorySessionStore() {
-    _registry.register<PortableSession>(PortableSession.descriptor);
+    _registry.register(PortableSession.descriptor);
     _store = ZfaStore(registry: _registry);
-    _backend = _store.backend<PortableSession>();
   }
 
   final MockScenarioPolicy _scenario;
   final InMemorySessionStore _delegate;
   final ZfaTypeRegistry _registry = ZfaTypeRegistry();
   late final ZfaStore _store;
-  late final ZfaBackend<PortableSession> _backend;
 
   int _writes = 0;
 
   /// The metadata documents currently indexed in the [ZfaStore] partition.
-  Iterable<ZfaDocument<PortableSession>> get metadataDocuments =>
-      _backend.query(ZfaQuery<PortableSession>());
+  List<PortableSession> get metadataDocuments =>
+      _store.readAll(PortableSession.descriptor);
 
   bool get _shouldFail {
     final scenario = _scenario;
@@ -51,30 +70,36 @@ class MockSessionBackend implements SessionStorePort {
   }
 
   @override
-  Future<void> save(SessionSnapshot snapshot, {required ZfaContext ctx}) async {
-    ctx.cancellation.throwIfCancelled();
-    if (_shouldFail) {
-      throw SessionFailure.backend('mock failing scenario');
-    }
-    await _delegate.save(snapshot, ctx: ctx);
-    _backend.upsert(_toPortable(snapshot));
+  Future<Result<void, AppFailure>> save(
+    SessionSnapshot snapshot,
+    ZfaContext context,
+  ) => sessionGuard(context, () async {
+    if (_shouldFail) throw SessionFailures.backend();
+    final saved = await _delegate.save(snapshot, context);
+    if (saved.isErr) throw saved.errorOrNull!;
+    _store.upsert(PortableSession.descriptor, _toPortable(snapshot));
     _writes++;
-  }
+  });
 
   @override
-  Future<SessionSnapshot?> load(String id, {required ZfaContext ctx}) =>
-      _delegate.load(id, ctx: ctx);
+  Future<Result<SessionSnapshot?, AppFailure>> load(
+    String id,
+    ZfaContext context,
+  ) => _delegate.load(id, context);
 
   @override
-  Future<bool> delete(String id, {required ZfaContext ctx}) async {
-    ctx.cancellation.throwIfCancelled();
-    _store.remove<PortableSession>(id);
-    return _delegate.delete(id, ctx: ctx);
-  }
+  Future<Result<bool, AppFailure>> delete(String id, ZfaContext context) =>
+      sessionGuard(context, () async {
+        _store.delete(PortableSession.descriptor, id);
+        final removed = await _delegate.delete(id, context);
+        if (removed.isErr) throw removed.errorOrNull!;
+        return removed.valueOrNull ?? false;
+      });
 
   @override
-  Future<List<SessionSnapshot>> listAll({required ZfaContext ctx}) =>
-      _delegate.listAll(ctx: ctx);
+  Future<Result<List<SessionSnapshot>, AppFailure>> listAll(
+    ZfaContext context,
+  ) => _delegate.listAll(context);
 
   void corrupt(String id) => _delegate.corrupt(id);
 

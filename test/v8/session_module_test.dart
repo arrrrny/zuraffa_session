@@ -1,0 +1,82 @@
+import 'dart:io';
+
+import 'package:test/test.dart';
+import 'package:zuraffa_core/durable.dart';
+import 'package:zuraffa_session/zuraffa_session.dart';
+
+import '../support/session_test_x.dart';
+
+/// AC2 (module half) — [SessionModule] registers its descriptors, starts the
+/// file-backed store, serves traffic through its typed scope, and stops
+/// idempotently.
+void main() {
+  late Directory tempDir;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('zuraffa_session_module_');
+  });
+
+  tearDown(() async {
+    if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+  });
+
+  test('startup registers descriptors and opens the store', () async {
+    final registry = ZfaTypeRegistry();
+    final module = SessionModule(storeDir: tempDir);
+
+    expect(module.id, 'zuraffa_session');
+    module.registerDescriptors(registry);
+    expect(
+      registry.contains(PortableSession.descriptor.typeName),
+      isTrue,
+      reason: 'the session entity descriptor is registered',
+    );
+
+    final started = await module.start(testContext);
+    expect(started.isOk, isTrue, reason: '${started.errorOrNull}');
+    expect(Directory('${tempDir.path}/sessions').existsSync(), isTrue);
+    expect(module.scope, isNotNull);
+
+    await module.stop();
+  });
+
+  test(
+    'usage round-trips through the scope without a global locator',
+    () async {
+      final module = SessionModule(storeDir: tempDir);
+      await module.start(testContext);
+      final scope = module.scope!;
+      final session = PortableSession.fromTrusted(
+        id: 'm1',
+        name: 'Module One',
+        origin: 'https://module.test',
+        createdAt: 1,
+        updatedAt: 2,
+        cookies: const [],
+        storage: const [],
+      );
+
+      await scope.port.saveOk(session);
+      final loaded = await scope.port.loadOk('m1');
+      expect(loaded, isNotNull);
+      expect(loaded!.origin, 'https://module.test');
+      expect(await scope.port.listOk(), hasLength(1));
+
+      await module.stop();
+    },
+  );
+
+  test('start is idempotent and stop is idempotent', () async {
+    final module = SessionModule(storeDir: tempDir);
+    final first = await module.start(testContext);
+    expect(first.isOk, isTrue);
+    final again = await module.start(testContext);
+    expect(again.isOk, isTrue);
+
+    await module.stop();
+    expect(module.scope, isNull);
+    // A second stop releases nothing and never throws.
+    await module.stop();
+    expect(module.scope, isNull);
+  });
+}

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
+import 'support/session_test_x.dart';
+
 /// Spec `001-portable-browser-sessions` — the port surface (SC-004) drives
 /// everything: CRUD, restart portability (US1), named-session isolation
 /// (US2), cross-consumer/cross-path portability (US3), and corruption
@@ -73,11 +75,11 @@ void main() {
           'https://app.example.com',
           cookieCount: 3,
         );
-        await store.save(session);
+        await store.saveOk(session);
 
         // Simulated restart: a brand-new store over the same directory.
         final revived = FileSessionStore(storeDir);
-        final restored = await revived.load('s1');
+        final restored = await revived.loadOk('s1');
 
         expect(restored, isNotNull);
         expect(restored!.id, 's1');
@@ -97,9 +99,9 @@ void main() {
     );
 
     test('an empty store reports zero sessions without error', () async {
-      expect(await store.list(), isEmpty);
-      expect(await store.load('missing'), isNull);
-      expect(await store.delete('missing'), isFalse);
+      expect(await store.listOk(), isEmpty);
+      expect(await store.loadOk('missing'), isNull);
+      expect(await store.deleteOk('missing'), isFalse);
     });
   });
 
@@ -114,14 +116,14 @@ void main() {
           sessionFor('browser-d', 'Account D', 'https://delta.test'),
         ];
         for (final session in sessions) {
-          await store.save(session);
+          await store.saveOk(session);
         }
 
-        final listed = await store.list();
+        final listed = await store.listOk();
         expect(listed, hasLength(4));
 
-        final a = await store.load('browser-a');
-        final d = await store.load('browser-d');
+        final a = await store.loadOk('browser-a');
+        final d = await store.loadOk('browser-d');
         expect(a!.origin, 'https://alpha.test');
         expect(a.storage.first.value, 'token-browser-a');
         expect(d!.origin, 'https://delta.test');
@@ -134,42 +136,42 @@ void main() {
     test('loading a session onto a different site applies without '
         'corrupting others', () async {
       final x = sessionFor('for-x', 'X profile', 'https://x.test');
-      await store.save(x);
-      await store.save(sessionFor('for-y', 'Y profile', 'https://y.test'));
+      await store.saveOk(x);
+      await store.saveOk(sessionFor('for-y', 'Y profile', 'https://y.test'));
 
       // Re-key the same session data at another id/site (the "load onto
       // site Z" flow: the session unit itself is self-contained).
       final reloaded = x.copyWith(id: 'for-z', origin: 'https://z.test');
-      await store.save(reloaded);
+      await store.saveOk(reloaded);
 
-      expect((await store.load('for-z'))!.origin, 'https://z.test');
-      expect((await store.load('for-x'))!.origin, 'https://x.test');
-      expect((await store.load('for-y'))!.origin, 'https://y.test');
-      expect(await store.list(), hasLength(3));
+      expect((await store.loadOk('for-z'))!.origin, 'https://z.test');
+      expect((await store.loadOk('for-x'))!.origin, 'https://x.test');
+      expect((await store.loadOk('for-y'))!.origin, 'https://y.test');
+      expect(await store.listOk(), hasLength(3));
     });
   });
 
   group('US3 — portability across consumers and paths', () {
     test('a second consumer (new process model) sees saved sessions', () async {
-      await store.save(sessionFor('shared', 'Shared', 'https://shared.test'));
+      await store.saveOk(sessionFor('shared', 'Shared', 'https://shared.test'));
 
       // A separate consumer = another store instance at the same path.
       final consumer2 = FileSessionStore(storeDir);
-      final listed = await consumer2.list();
+      final listed = await consumer2.listOk();
       expect(listed, hasLength(1));
       expect(listed.first.id, 'shared');
-      expect(await consumer2.load('shared'), isNotNull);
+      expect(await consumer2.loadOk('shared'), isNotNull);
     });
 
     test('a relocated store path lists and loads the same sessions', () async {
-      await store.save(sessionFor('moved', 'Movable', 'https://move.test'));
+      await store.saveOk(sessionFor('moved', 'Movable', 'https://move.test'));
 
       // Relocate the whole directory; the sessions are plain files.
       final relocated = Directory('${tempDir.path}/relocated');
       await storeDir.rename(relocated.path);
 
       final storeAtNewPath = FileSessionStore(relocated);
-      final listed = await storeAtNewPath.list();
+      final listed = await storeAtNewPath.listOk();
       expect(listed, hasLength(1));
       expect(listed.first.name, 'Movable');
     });
@@ -177,15 +179,15 @@ void main() {
 
   group('FR-009/SC-005 — corruption fail-safety', () {
     test('a corrupt session file is skipped; others stay intact', () async {
-      await store.save(sessionFor('good-1', 'Good 1', 'https://one.test'));
-      await store.save(sessionFor('bad', 'Bad', 'https://bad.test'));
-      await store.save(sessionFor('good-2', 'Good 2', 'https://two.test'));
+      await store.saveOk(sessionFor('good-1', 'Good 1', 'https://one.test'));
+      await store.saveOk(sessionFor('bad', 'Bad', 'https://bad.test'));
+      await store.saveOk(sessionFor('good-2', 'Good 2', 'https://two.test'));
 
       // Simulate a mid-write kill: garbage bytes in one session file.
       final badFile = File('${storeDir.path}/sessions/bad.json');
       await badFile.writeAsString('{ this is not valid json !!');
 
-      final listed = await store.list();
+      final listed = await store.listOk();
       expect(
         listed.map((s) => s.id),
         unorderedEquals(['good-1', 'good-2']),
@@ -194,10 +196,10 @@ void main() {
       expect(store.lastReadErrors, hasLength(1));
       expect(store.lastReadErrors.single, contains('bad'));
 
-      expect(await store.load('good-1'), isNotNull);
-      expect(await store.load('good-2'), isNotNull);
+      expect(await store.loadOk('good-1'), isNotNull);
+      expect(await store.loadOk('good-2'), isNotNull);
       expect(
-        await store.load('bad'),
+        await store.loadOk('bad'),
         isNull,
         reason: 'direct load of a corrupt session is not-found, no throw',
       );
@@ -206,13 +208,13 @@ void main() {
     test(
       'a half-written temp file from an interrupted save is ignored',
       () async {
-        await store.save(sessionFor('done', 'Done', 'https://done.test'));
+        await store.saveOk(sessionFor('done', 'Done', 'https://done.test'));
         // The atomic-save leftover: a .tmp file that never got renamed.
         await File(
           '${storeDir.path}/sessions/pending.json.tmp',
         ).writeAsString('{"id":"pending","nam');
 
-        final listed = await store.list();
+        final listed = await store.listOk();
         expect(listed.map((s) => s.id), ['done']);
         expect(
           store.lastReadErrors,
@@ -223,12 +225,12 @@ void main() {
     );
 
     test('a session file missing its id is treated as corrupt', () async {
-      await store.save(sessionFor('ok', 'OK', 'https://ok.test'));
+      await store.saveOk(sessionFor('ok', 'OK', 'https://ok.test'));
       await File(
         '${storeDir.path}/sessions/no-id.json',
       ).writeAsString('{"name":"idless"}');
 
-      final listed = await store.list();
+      final listed = await store.listOk();
       expect(listed.map((s) => s.id), ['ok']);
       expect(store.lastReadErrors, hasLength(1));
     });
@@ -238,25 +240,25 @@ void main() {
     test('save/load/list/delete with no file internals in the test', () async {
       SessionPort port = store;
 
-      await port.save(sessionFor('p1', 'Port One', 'https://port.test'));
-      await port.save(sessionFor('p2', 'Port Two', 'https://port2.test'));
+      await port.saveOk(sessionFor('p1', 'Port One', 'https://port.test'));
+      await port.saveOk(sessionFor('p2', 'Port Two', 'https://port2.test'));
 
-      final loaded = await port.load('p1');
+      final loaded = await port.loadOk('p1');
       expect(loaded!.name, 'Port One');
-      expect((await port.list()).length, 2);
+      expect((await port.listOk()).length, 2);
 
-      expect(await port.delete('p1'), isTrue);
-      expect(await port.load('p1'), isNull);
-      expect((await port.list()).length, 1);
-      expect(await port.delete('p1'), isFalse, reason: 'already deleted');
+      expect(await port.deleteOk('p1'), isTrue);
+      expect(await port.loadOk('p1'), isNull);
+      expect((await port.listOk()).length, 1);
+      expect(await port.deleteOk('p1'), isFalse, reason: 'already deleted');
     });
 
     test('overwriting a session keeps a single copy', () async {
-      await store.save(sessionFor('dup', 'First', 'https://dup.test'));
-      await store.save(sessionFor('dup', 'Second', 'https://dup2.test'));
+      await store.saveOk(sessionFor('dup', 'First', 'https://dup.test'));
+      await store.saveOk(sessionFor('dup', 'Second', 'https://dup2.test'));
 
-      expect(await store.list(), hasLength(1));
-      expect((await store.load('dup'))!.name, 'Second');
+      expect(await store.listOk(), hasLength(1));
+      expect((await store.loadOk('dup'))!.name, 'Second');
     });
   });
 }

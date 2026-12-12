@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:zuraffa_core/runtime.dart';
+
 import '../../domain/entities/portable_session/portable_session.dart';
 import '../../domain/entities/portable_session_artifact/portable_session_artifact.dart';
 import '../../domain/session/session_port.dart';
+import '../../session_guard.dart';
 
 /// File-backed [SessionPort] (spec FR-006/FR-008/FR-009).
 ///
@@ -14,13 +17,18 @@ import '../../domain/session/session_port.dart';
 /// the old session or an ignored `.tmp` — never a half-written file. A
 /// corrupt session file is skipped and reported; it never takes other
 /// sessions down with it (SC-005).
+///
+/// Every method observes the trailing [ZfaContext] and reports through
+/// `Result<T, AppFailure>`: cancellation is an `Err` carrying the context's
+/// typed failure, and a filesystem error is an `Err` carrying
+/// [AppFailure.storage] (SES-V8-000).
 class FileSessionStore implements SessionPort {
   /// Root directory holding the `sessions/` subdirectory.
   final Directory storeDir;
 
   /// Errors encountered by the most recent [load]/[list] call (cleared at
   /// its start), so operators can report skipped sessions while the API
-  /// itself never throws on corrupt data.
+  /// itself never fails on corrupt data.
   final List<String> lastReadErrors = [];
 
   FileSessionStore(this.storeDir);
@@ -30,7 +38,10 @@ class FileSessionStore implements SessionPort {
   File _fileFor(String id) => File('${sessionsDirectory.path}/$id.json');
 
   @override
-  Future<void> save(PortableSession session) async {
+  Future<Result<void, AppFailure>> save(
+    PortableSession session,
+    ZfaContext context,
+  ) => sessionGuard(context, () async {
     await sessionsDirectory.create(recursive: true);
     final target = _fileFor(session.id);
     final tmp = File('${target.path}.tmp');
@@ -39,12 +50,22 @@ class FileSessionStore implements SessionPort {
     // Embed the format version so a future reader can reject unsupported
     // formats (spec FR-011). Absent version = legacy (tolerated).
     map['formatVersion'] = PortableSessionArtifact.version;
-    await tmp.writeAsString(jsonEncode(map), flush: true);
-    await tmp.rename(target.path);
-  }
+    try {
+      await tmp.writeAsString(jsonEncode(map), flush: true);
+      await tmp.rename(target.path);
+    } on FileSystemException {
+      throw AppFailure.storage(
+        message: 'The session could not be written.',
+        code: 'session.write',
+      );
+    }
+  });
 
   @override
-  Future<PortableSession?> load(String id) async {
+  Future<Result<PortableSession?, AppFailure>> load(
+    String id,
+    ZfaContext context,
+  ) => sessionGuard<PortableSession?>(context, () async {
     lastReadErrors.clear();
     final file = _fileFor(id);
     if (!await file.exists()) return null;
@@ -56,16 +77,18 @@ class FileSessionStore implements SessionPort {
     } on FormatException {
       lastReadErrors.add('Session "$id" is corrupt and was skipped.');
       return null;
-    } on FileSystemException catch (error) {
-      lastReadErrors.add('Session "$id" could not be read: ${error.message}');
+    } on FileSystemException {
+      lastReadErrors.add('Session "$id" could not be read.');
       return null;
     }
-  }
+  });
 
   @override
-  Future<List<PortableSession>> list() async {
+  Future<Result<List<PortableSession>, AppFailure>> list(
+    ZfaContext context,
+  ) => sessionGuard(context, () async {
     lastReadErrors.clear();
-    if (!await sessionsDirectory.exists()) return const [];
+    if (!await sessionsDirectory.exists()) return const <PortableSession>[];
     final sessions = <PortableSession>[];
     await for (final entity in sessionsDirectory.list()) {
       if (entity is! File) continue;
@@ -81,27 +104,26 @@ class FileSessionStore implements SessionPort {
         lastReadErrors.add('Session file "$path" is corrupt and was skipped.');
       } on FormatException {
         lastReadErrors.add('Session file "$path" is corrupt and was skipped.');
-      } on FileSystemException catch (error) {
-        lastReadErrors.add(
-          'Session file "$path" could not be read: ${error.message}',
-        );
+      } on FileSystemException {
+        lastReadErrors.add('Session file "$path" could not be read.');
       }
     }
     sessions.sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
     return sessions;
-  }
+  });
 
   @override
-  Future<bool> delete(String id) async {
-    final file = _fileFor(id);
-    if (!await file.exists()) return false;
-    try {
-      await file.delete();
-      return true;
-    } on FileSystemException {
-      return false;
-    }
-  }
+  Future<Result<bool, AppFailure>> delete(String id, ZfaContext context) =>
+      sessionGuard(context, () async {
+        final file = _fileFor(id);
+        if (!await file.exists()) return false;
+        try {
+          await file.delete();
+          return true;
+        } on FileSystemException {
+          return false;
+        }
+      });
 
   /// Decodes and validates one session file's content.
   PortableSession _decode(String source) {
@@ -124,7 +146,8 @@ class FileSessionStore implements SessionPort {
     // trust boundary (the store's load/list catch SessionFileException).
     return PortableSession.fromWire(decoded).fold(
       (session) => session,
-      (_) => throw const SessionFileException('session wire payload is corrupt'),
+      (_) =>
+          throw const SessionFileException('session wire payload is corrupt'),
     );
   }
 }

@@ -1,14 +1,16 @@
 import 'package:test/test.dart';
-import 'package:zuraffa/zuraffa.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
+
+import '../support/session_test_x.dart';
 
 /// AC1 — the SAME mock contract passes HTTP, browser-core and WebView adapter
 /// consumers without any private implementation import.
 ///
 /// Every adapter is constructed over the same [MockSessionBackend] and driven
 /// through the public [SessionContract] surface only. The test imports nothing
-/// but `package:zuraffa_session/zuraffa_session.dart`, so a private symbol
-/// cannot be referenced even by accident.
+/// but `package:zuraffa_session/zuraffa_session.dart` plus the kernel context,
+/// so a private symbol cannot be referenced even by accident.
 void main() {
   final adapters = <String, SessionContract Function(MockSessionBackend)>{
     'http': (backend) => HttpSessionAdapter(backend: backend),
@@ -29,9 +31,10 @@ void main() {
       test('save then restore round-trips the full snapshot', () async {
         final ctx = ZfaContext.root();
         final snapshot = _snapshot(id: 's-${entry.key}');
-        await contract.persist(snapshot, ctx: ctx);
+        final saved = await contract.persist(snapshot, ctx);
+        expect(saved.isOk, isTrue, reason: '${saved.errorOrNull}');
 
-        final restored = await contract.restore(snapshot.metadata.id, ctx: ctx);
+        final restored = (await contract.restore(snapshot.metadata.id, ctx)).ok;
         expect(restored, isNotNull);
         expect(restored!.metadata.id, snapshot.metadata.id);
         expect(restored.cookies.single.value, snapshot.cookies.single.value);
@@ -43,28 +46,19 @@ void main() {
 
       test('sessions() lists non-sensitive metadata for the profile', () async {
         final ctx = ZfaContext.root();
-        await contract.persist(
-          _snapshot(id: 'a', profile: 'p1'),
-          ctx: ctx,
-        );
-        await contract.persist(
-          _snapshot(id: 'b', profile: 'p1'),
-          ctx: ctx,
-        );
-        await contract.persist(
-          _snapshot(id: 'c', profile: 'p2'),
-          ctx: ctx,
-        );
+        await contract.persist(_snapshot(id: 'a', profile: 'p1'), ctx);
+        await contract.persist(_snapshot(id: 'b', profile: 'p1'), ctx);
+        await contract.persist(_snapshot(id: 'c', profile: 'p2'), ctx);
 
-        final p1 = await contract.sessions(profile: 'p1', ctx: ctx);
+        final p1 = (await contract.sessions(ctx, profile: 'p1')).ok;
         expect(p1.map((m) => m.id).toSet(), {'a', 'b'});
       });
 
       test('clear removes the session from the contract surface', () async {
         final ctx = ZfaContext.root();
-        await contract.persist(_snapshot(id: 'gone'), ctx: ctx);
-        await contract.clear('gone', ctx: ctx);
-        expect(await contract.restore('gone', ctx: ctx), isNull);
+        await contract.persist(_snapshot(id: 'gone'), ctx);
+        await contract.clear('gone', ctx);
+        expect((await contract.restore('gone', ctx)).ok, isNull);
       });
 
       test(
@@ -73,11 +67,12 @@ void main() {
           final token = CancellationToken();
           final ctx = ZfaContext.root(cancellation: token);
           token.cancel('test');
-          await expectLater(
-            contract.persist(_snapshot(id: 'x'), ctx: ctx),
-            throwsA(isA<CancellationTokenException>()),
+          final result = await contract.persist(_snapshot(id: 'x'), ctx);
+          expect(result.errorOrNull, isA<CancelledFailure>());
+          expect(
+            (await contract.restore('x', ZfaContext.root())).valueOrNull,
+            isNull,
           );
-          expect(await contract.restore('x', ctx: ZfaContext.root()), isNull);
         },
       );
     });

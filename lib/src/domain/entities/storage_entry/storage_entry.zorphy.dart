@@ -1,3 +1,4 @@
+// dart format width=80
 part of 'storage_entry.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
@@ -19,6 +20,14 @@ final class StorageEntry implements ZorphyValueBase {
   final String origin;
 
   static const StorageEntryLenses lenses = StorageEntryLenses();
+
+  static const String keyPointer = '/key';
+
+  static const String valuePointer = '/value';
+
+  static const String areaPointer = '/area';
+
+  static const String originPointer = '/origin';
 
   StorageEntryCopyWith get copyWith => _StorageEntryCopyWith(this);
 
@@ -98,15 +107,23 @@ final class StorageEntry implements ZorphyValueBase {
       }
     }
     final Object? raw_key = rawMap['key'];
-    final String? _key = _boundaryAs<String>(raw_key, '/key', violations);
+    final String? _key = _boundaryAs<String>(raw_key, keyPointer, violations);
     final Object? raw_value = rawMap['value'];
-    final String? _value = _boundaryAs<String>(raw_value, '/value', violations);
+    final String? _value = _boundaryAs<String>(
+      raw_value,
+      valuePointer,
+      violations,
+    );
     final Object? raw_area = rawMap['area'];
-    final String? _area = _boundaryAs<String>(raw_area, '/area', violations);
+    final String? _area = _boundaryAs<String>(
+      raw_area,
+      areaPointer,
+      violations,
+    );
     final Object? raw_origin = rawMap['origin'];
     final String? _origin = _boundaryAs<String>(
       raw_origin,
-      '/origin',
+      originPointer,
       violations,
     );
     if (violations.isNotEmpty) {
@@ -128,7 +145,7 @@ final class StorageEntry implements ZorphyValueBase {
   Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
     if (depth > maxDepth) {
       throw StateError(
-        'max_depth_exceeded: depth $depth > maxDepth 64 while encoding StorageEntry',
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding StorageEntry',
       );
     }
     final map = <String, Object?>{};
@@ -157,23 +174,23 @@ final class StorageEntry implements ZorphyValueBase {
   /// A pointer this node does not carry answers `null`.
   static ZorphyLens<StorageEntry, Object?>? resolvePath(String pointer) {
     return switch (pointer) {
-      '/key' => ZorphyLens<StorageEntry, Object?>(
-        path: '/key',
+      keyPointer => ZorphyLens<StorageEntry, Object?>(
+        path: keyPointer,
         get: (root) => root.key,
         set: (root, value) => root.copyWith(key: value as String),
       ),
-      '/value' => ZorphyLens<StorageEntry, Object?>(
-        path: '/value',
+      valuePointer => ZorphyLens<StorageEntry, Object?>(
+        path: valuePointer,
         get: (root) => root.value,
         set: (root, value) => root.copyWith(value: value as String),
       ),
-      '/area' => ZorphyLens<StorageEntry, Object?>(
-        path: '/area',
+      areaPointer => ZorphyLens<StorageEntry, Object?>(
+        path: areaPointer,
         get: (root) => root.area,
         set: (root, value) => root.copyWith(area: value as String),
       ),
-      '/origin' => ZorphyLens<StorageEntry, Object?>(
-        path: '/origin',
+      originPointer => ZorphyLens<StorageEntry, Object?>(
+        path: originPointer,
         get: (root) => root.origin,
         set: (root, value) => root.copyWith(origin: value as String),
       ),
@@ -208,11 +225,10 @@ final class _StorageEntryCopyWith implements StorageEntryCopyWith {
   }
 }
 
-
 class StorageEntryMockData {
   StorageEntryMockData._();
 
-  static StorageEntry single({int seed = 0}) {
+  static StorageEntry single({int seed = 0, int depth = 0}) {
     return StorageEntry.fromTrusted(
       key: 'key-${seed}',
       value: 'value-${seed}',
@@ -221,11 +237,18 @@ class StorageEntryMockData {
     );
   }
 
+  static StorageEntry? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
   static List<StorageEntry> list({int count = 10}) {
     return List<StorageEntry>.generate(count, (index) => single(seed: index));
   }
 }
-
 
 String _boundaryDescribe(Object? value) {
   if (value == null) return 'null';
@@ -246,7 +269,6 @@ T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
   return null;
 }
 
-
 /// Typed lenses over [StorageEntry] — one per writable field.
 ///
 /// Compose with `then` to reach a nested value:
@@ -256,7 +278,7 @@ final class StorageEntryLenses {
 
   ZorphyLens<StorageEntry, String> get key =>
       const ZorphyLens<StorageEntry, String>(
-        path: '/key',
+        path: StorageEntry.keyPointer,
         get: _getKey,
         set: _setKey,
       );
@@ -268,7 +290,7 @@ final class StorageEntryLenses {
 
   ZorphyLens<StorageEntry, String> get value =>
       const ZorphyLens<StorageEntry, String>(
-        path: '/value',
+        path: StorageEntry.valuePointer,
         get: _getValue,
         set: _setValue,
       );
@@ -280,7 +302,7 @@ final class StorageEntryLenses {
 
   ZorphyLens<StorageEntry, String> get area =>
       const ZorphyLens<StorageEntry, String>(
-        path: '/area',
+        path: StorageEntry.areaPointer,
         get: _getArea,
         set: _setArea,
       );
@@ -292,7 +314,7 @@ final class StorageEntryLenses {
 
   ZorphyLens<StorageEntry, String> get origin =>
       const ZorphyLens<StorageEntry, String>(
-        path: '/origin',
+        path: StorageEntry.originPointer,
         get: _getOrigin,
         set: _setOrigin,
       );
@@ -302,7 +324,6 @@ final class StorageEntryLenses {
   static StorageEntry _setOrigin(StorageEntry root, String value) =>
       root.copyWith(origin: value);
 }
-
 
 /// Typed field descriptors over [StorageEntry] — one
 /// `ZorphyField` per payload field, inherited fields
@@ -316,7 +337,7 @@ abstract final class StorageEntryFields {
       ZorphyField<StorageEntry, String>(
         name: 'key',
         jsonKey: 'key',
-        pointer: '/key',
+        pointer: StorageEntry.keyPointer,
         get: _getKey,
         set: _setKey,
       );
@@ -325,7 +346,7 @@ abstract final class StorageEntryFields {
       ZorphyField<StorageEntry, String>(
         name: 'value',
         jsonKey: 'value',
-        pointer: '/value',
+        pointer: StorageEntry.valuePointer,
         get: _getValue,
         set: _setValue,
       );
@@ -334,7 +355,7 @@ abstract final class StorageEntryFields {
       ZorphyField<StorageEntry, String>(
         name: 'area',
         jsonKey: 'area',
-        pointer: '/area',
+        pointer: StorageEntry.areaPointer,
         get: _getArea,
         set: _setArea,
       );
@@ -343,7 +364,7 @@ abstract final class StorageEntryFields {
       ZorphyField<StorageEntry, String>(
         name: 'origin',
         jsonKey: 'origin',
-        pointer: '/origin',
+        pointer: StorageEntry.originPointer,
         get: _getOrigin,
         set: _setOrigin,
       );

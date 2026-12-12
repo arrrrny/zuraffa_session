@@ -1,4 +1,7 @@
+import 'package:zuraffa_core/runtime.dart';
+
 import '../../../data/transport/session_artifact_codec.dart';
+import '../../../v8/session_failure.dart';
 import '../../entities/portable_session/portable_session.dart';
 import '../../entities/portable_session_artifact/portable_session_artifact.dart';
 import '../../session/session_port.dart';
@@ -9,38 +12,54 @@ import '../../validation/session_validator.dart';
 ///
 /// Verifies the artifact's integrity (checksum + supported format version),
 /// resolves id collisions non-destructively (a colliding import is registered
-/// under a new unique id, preserving the original), validates and normalizes the
-/// session, then saves it.
+/// under a new unique id, preserving the original), validates and normalizes
+/// the session, then saves it. Every failure is an `Err` carrying a typed
+/// [AppFailure] — nothing is thrown across the boundary.
 class ImportSessionUseCase {
   final SessionPort _port;
   final SessionValidator _validator;
 
   ImportSessionUseCase(this._port, this._validator);
 
-  Future<PortableSession> call(PortableSessionArtifact artifact) async {
+  Future<Result<PortableSession, AppFailure>> call(
+    PortableSessionArtifact artifact,
+    ZfaContext context,
+  ) async {
+    try {
+      context.throwIfCancelled();
+    } on ZfaContextAbortedException catch (aborted) {
+      return Err<PortableSession, AppFailure>(aborted.failure);
+    }
     // Re-verify integrity even for artifacts built in-memory (not via the codec).
     final codec = const SessionArtifactCodec();
     if (artifact.formatVersion != PortableSessionArtifact.version) {
-      throw SessionUnsupportedVersionException(
-        'unsupported format version: ${artifact.formatVersion}',
-      );
+      return Err<PortableSession, AppFailure>(SessionFailures.unsupported());
     }
     final expected = codec.computeChecksum(artifact.session);
     if (expected != artifact.checksum) {
-      throw const SessionChecksumException(
-        'artifact checksum does not match its session',
+      return Err<PortableSession, AppFailure>(
+        SessionFailures.malformed('/checksum'),
       );
     }
 
     // Resolve id collision: never overwrite an existing session.
     var session = artifact.session;
-    if (await _port.load(session.id) != null) {
+    final existing = await _port.load(session.id, context);
+    if (existing.isErr) {
+      return Err<PortableSession, AppFailure>(existing.errorOrNull!);
+    }
+    if (existing.valueOrNull != null) {
       session = session.copyWith(
         id: '${session.id}__imported',
         name: '${session.name} (imported)',
       );
       var suffix = 1;
-      while (await _port.load(session.id) != null) {
+      while (true) {
+        final collision = await _port.load(session.id, context);
+        if (collision.isErr) {
+          return Err<PortableSession, AppFailure>(collision.errorOrNull!);
+        }
+        if (collision.valueOrNull == null) break;
         session = session.copyWith(
           id: '${artifact.session.id}__imported_$suffix',
           name: '${artifact.session.name} (imported $suffix)',
@@ -49,8 +68,29 @@ class ImportSessionUseCase {
       }
     }
 
-    final normalized = _validator.validateAndNormalize(session);
-    await _port.save(normalized);
-    return normalized;
+    final PortableSession normalized;
+    try {
+      normalized = _validator.validateAndNormalize(session);
+    } on SessionValidationException catch (error) {
+      return Err<PortableSession, AppFailure>(
+        AppFailure.boundaryViolation(
+          message: 'The session is invalid: ${error.errors.join('; ')}',
+          code: 'session.invalid',
+          violations: <FieldViolation>[
+            for (final path in error.errors)
+              FieldViolation(
+                path: '/$path',
+                expected: 'valid session field',
+                actual: 'invalid',
+              ),
+          ],
+        ),
+      );
+    }
+    final saved = await _port.save(normalized, context);
+    return saved.fold<Result<PortableSession, AppFailure>>(
+      (_) => Ok<PortableSession, AppFailure>(normalized),
+      (failure) => Err<PortableSession, AppFailure>(failure),
+    );
   }
 }

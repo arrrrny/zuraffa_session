@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
+import 'support/session_test_x.dart';
+
 void main() {
   late Directory tempDir;
   late Directory storeDir;
@@ -48,10 +50,10 @@ void main() {
 
   group('U10 — persists a session file that round-trips via load', () {
     test('persists_session_file', () async {
-      await store.save(sessionFor('s1'));
+      await store.saveOk(sessionFor('s1'));
       // The session persists as a loadable unit; the embedded formatVersion
       // contract (FR-011) is exercised by the version gate in U11.
-      final restored = await store.load('s1');
+      final restored = await store.loadOk('s1');
       expect(restored, isNotNull);
       expect(restored!.id, 's1');
     });
@@ -59,7 +61,7 @@ void main() {
 
   group('U11 — unsupported formatVersion is skipped as corrupt', () {
     test('unsupported_version_skipped', () async {
-      await store.save(sessionFor('good'));
+      await store.saveOk(sessionFor('good'));
       final badFile = File('${storeDir.path}/sessions/old.json');
       await badFile.writeAsString(
         jsonEncode({
@@ -74,27 +76,27 @@ void main() {
         }),
       );
 
-      final listed = await store.list();
+      final listed = await store.listOk();
       expect(listed.map((s) => s.id), ['good']);
       expect(store.lastReadErrors, hasLength(1));
       expect(store.lastReadErrors.single, contains('skipped'));
-      expect(await store.load('old'), isNull);
+      expect(await store.loadOk('old'), isNull);
     });
   });
 
   group('A5 — atomicity under crash', () {
     test('atomic_under_crash', () async {
-      await store.save(sessionFor('good'));
+      await store.saveOk(sessionFor('good'));
       // Simulate a crash mid-write that left a truncated session file.
       final half = File('${storeDir.path}/sessions/half.json');
       await half.writeAsString('{"id":"half","name":"x","cook');
 
       // The prior session survives; the truncated file is never read as a
       // half-session.
-      final listed = await store.list();
+      final listed = await store.listOk();
       expect(listed.map((s) => s.id), ['good']);
-      expect(await store.load('good'), isNotNull);
-      expect(await store.load('half'), isNull);
+      expect(await store.loadOk('good'), isNotNull);
+      expect(await store.loadOk('half'), isNull);
     });
   });
 }

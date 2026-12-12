@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
-import 'package:zuraffa/zuraffa.dart';
+import 'package:zuraffa_core/runtime.dart' hide SessionService;
 import 'package:zuraffa_session/zuraffa_session.dart';
 
+import '../support/session_test_x.dart';
+
 /// AC3 — serialization and telemetry tests prove secrets never enter UI
-/// documents, patches, logs or exceptions.
+/// documents, patches, logs or failures.
 void main() {
   final secret = 'TOP-SECRET-credential-9f3a';
 
@@ -60,20 +62,20 @@ void main() {
     });
   });
 
-  group('AC3 secrets never enter telemetry or exceptions', () {
+  group('AC3 secrets never enter telemetry or failures', () {
     test('a telemetry projection of the session has no secret', () {
       final telemetry = SessionTelemetry.from(snapshot());
       expect(jsonEncode(telemetry.toJson()), isNot(contains(secret)));
     });
 
     test('a corrupt-session failure message never echoes the secret', () {
-      final failure = SessionFailure.corrupt('s1', detail: secret);
+      final failure = SessionFailures.corrupt(secret);
       expect(failure.toString(), isNot(contains(secret)));
       expect(failure.message, isNot(contains(secret)));
     });
 
     test('a not-found failure for a secret-bearing id redacts the id', () {
-      final failure = SessionFailure.notFound(secret);
+      final failure = SessionFailures.notFound(secret);
       expect(failure.toString(), isNot(contains(secret)));
     });
   });
@@ -90,9 +92,9 @@ void main() {
             secrets: storage,
           );
           final service = SessionService(store: store);
-          await service.save(snapshot(), ctx: ZfaContext.root());
+          await service.save(snapshot(), ZfaContext.root());
 
-          final restored = await service.load('s1', ctx: ZfaContext.root());
+          final restored = (await service.load('s1', ZfaContext.root())).ok;
           expect(restored!.cookies.single.value, secret);
 
           // The metadata projection (what UI/store may see) still has no secret.

@@ -1,8 +1,9 @@
 import 'dart:io';
 
-import 'package:get_it/get_it.dart';
 import 'package:test/test.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
+
+import 'support/session_test_x.dart';
 
 PortableSession sessionFor(String id, String origin) =>
     PortableSession.fromTrusted(
@@ -51,9 +52,9 @@ void main() {
       final storeDir = Directory('${tempDir.path}/store');
       final manager = SessionManager(port: FileSessionStore(storeDir));
       final original = sessionFor('a', 'https://a.test');
-      await manager.save(original);
+      await manager.saveOk(original);
 
-      final artifact = await manager.export('a');
+      final artifact = await manager.exportOk('a');
       expect(artifact.formatVersion, PortableSessionArtifact.version);
       expect(artifact.session.toJson(), equals(original.toJson()));
     });
@@ -63,10 +64,8 @@ void main() {
     test('export_missing_throws', () async {
       final storeDir = Directory('${tempDir.path}/store');
       final manager = SessionManager(port: FileSessionStore(storeDir));
-      expect(
-        () => manager.export('ghost'),
-        throwsA(isA<SessionNotFoundException>()),
-      );
+      final result = await manager.export('ghost', testContext);
+      expect(result.errorOrNull?.code, 'session.not_found');
     });
   });
 
@@ -75,15 +74,15 @@ void main() {
       final storeDir = Directory('${tempDir.path}/store');
       final manager = SessionManager(port: FileSessionStore(storeDir));
       final original = sessionFor('a', 'https://a.test');
-      await manager.save(original);
+      await manager.saveOk(original);
 
       // Round-trip into a fresh store that does not yet contain id 'a'.
-      final artifact = await manager.export('a');
+      final artifact = await manager.exportOk('a');
       final targetDir = Directory('${tempDir.path}/target');
       final target = SessionManager(port: FileSessionStore(targetDir));
-      final imported = await target.import(artifact);
+      final imported = await target.importOk(artifact);
       expect(imported.toJson(), equals(original.toJson()));
-      final reloaded = await target.load(imported.id);
+      final reloaded = await target.loadOk(imported.id);
       expect(reloaded!.toJson(), equals(original.toJson()));
     });
   });
@@ -94,16 +93,16 @@ void main() {
       final storeA = Directory('${tempDir.path}/a');
       final producer = SessionManager(port: FileSessionStore(storeA));
       final original = sessionFor('s1', 'https://app.example.com');
-      await producer.save(original);
-      final artifact = await producer.export('s1');
+      await producer.saveOk(original);
+      final artifact = await producer.exportOk('s1');
       final wire = const SessionArtifactCodec().encode(artifact);
 
       // Consumer 2: an independent store that only ever receives the wire bytes.
       final storeB = Directory('${tempDir.path}/b');
       final consumer = SessionManager(port: FileSessionStore(storeB));
       final received = const SessionArtifactCodec().decode(wire);
-      final imported = await consumer.import(received);
-      final loaded = await consumer.load(imported.id);
+      final imported = await consumer.importOk(received);
+      final loaded = await consumer.loadOk(imported.id);
       expect(loaded, isNotNull);
       expect(loaded!.toJson(), equals(original.toJson()));
     });
@@ -114,18 +113,16 @@ void main() {
       final storeDir = Directory('${tempDir.path}/store');
       final manager = SessionManager(port: FileSessionStore(storeDir));
       final seed = sessionFor('a', 'https://a.test');
-      await manager.save(seed);
-      final artifact = await manager.export('a');
+      await manager.saveOk(seed);
+      final artifact = await manager.exportOk('a');
       final tampered = PortableSessionArtifact(
         formatVersion: artifact.formatVersion,
         exportedAt: artifact.exportedAt,
         checksum: artifact.checksum,
         session: artifact.session.copyWith(name: 'Changed'),
       );
-      expect(
-        () => manager.import(tampered),
-        throwsA(isA<SessionChecksumException>()),
-      );
+      final result = await manager.import(tampered, testContext);
+      expect(result.errorOrNull?.code, 'session.malformed');
     });
   });
 
@@ -134,18 +131,16 @@ void main() {
       final storeDir = Directory('${tempDir.path}/store');
       final manager = SessionManager(port: FileSessionStore(storeDir));
       final seed = sessionFor('a', 'https://a.test');
-      await manager.save(seed);
-      final artifact = await manager.export('a');
+      await manager.saveOk(seed);
+      final artifact = await manager.exportOk('a');
       final bad = PortableSessionArtifact(
         formatVersion: 999,
         exportedAt: artifact.exportedAt,
         checksum: artifact.checksum,
         session: artifact.session,
       );
-      expect(
-        () => manager.import(bad),
-        throwsA(isA<SessionUnsupportedVersionException>()),
-      );
+      final result = await manager.import(bad, testContext);
+      expect(result.errorOrNull?.code, 'session.unsupported');
     });
   });
 
@@ -154,18 +149,18 @@ void main() {
       final storeDir = Directory('${tempDir.path}/store');
       final manager = SessionManager(port: FileSessionStore(storeDir));
       final existing = sessionFor('a', 'https://a.test');
-      await manager.save(existing);
+      await manager.saveOk(existing);
 
       // Build an artifact carrying the same id 'a' but different payload.
       final colliding = sessionFor('a', 'https://other.test');
       final artifact = const SessionArtifactCodec().encodeSession(colliding);
-      final imported = await manager.import(artifact);
+      final imported = await manager.importOk(artifact);
 
       expect(imported.id, isNot('a'));
       // Original is untouched.
-      final reloadedOriginal = await manager.load('a');
+      final reloadedOriginal = await manager.loadOk('a');
       expect(reloadedOriginal!.origin, 'https://a.test');
-      final reloadedImport = await manager.load(imported.id);
+      final reloadedImport = await manager.loadOk(imported.id);
       expect(reloadedImport!.origin, 'https://other.test');
     });
   });
@@ -193,24 +188,25 @@ void main() {
         ],
         storage: const [],
       );
-      await manager.save(session);
-      final loaded = await manager.load('n1');
+      await manager.saveOk(session);
+      final loaded = await manager.loadOk('n1');
       expect(loaded!.cookies.first.path, '/');
     });
   });
 
   group('U23 — DI exposes the manager and use cases', () {
     test('di_resolves_manager_and_round_trips', () async {
-      final getIt = GetIt.asNewInstance();
-      registerSessionDependencies(
-        getIt,
+      final module = SessionModule(
         storeDir: Directory('${tempDir.path}/store'),
       );
-      final manager = getIt<SessionManager>();
+      final started = await module.start(testContext);
+      expect(started.isOk, isTrue, reason: '${started.errorOrNull}');
+      final manager = module.scope!.manager;
       final session = sessionFor('d1', 'https://d.test');
-      await manager.save(session);
-      final loaded = await manager.load('d1');
+      await manager.saveOk(session);
+      final loaded = await manager.loadOk('d1');
       expect(loaded!.toJson(), equals(session.toJson()));
+      await module.stop();
     });
   });
 }
