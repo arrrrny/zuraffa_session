@@ -9,6 +9,31 @@ import '../support/session_test_x.dart';
 /// AC2 — crash/reopen, expiry, logout, profile isolation and malformed
 /// persisted-data behaviours, driven through the public surface only.
 void main() {
+  group('AC2 store isolation', () {
+    test(
+      'the secure metadata mirror never leaks into the portable listing',
+      () async {
+        final root = _tempDir();
+        final secure = SecureSessionFileStore(
+          root: root,
+          secrets: InMemorySecureStorage(),
+        );
+        final saved = await secure.save(_snapshot('s1'), ZfaContext.root());
+        expect(saved.isOk, isTrue, reason: '${saved.errorOrNull}');
+
+        final port = FileSessionStore(root);
+        final listed = await port.list(ZfaContext.root());
+        expect(listed.ok, isEmpty);
+        expect(
+          port.lastReadErrors,
+          isEmpty,
+          reason: 'the secure mirror is not a corrupt session file',
+        );
+        expect((await secure.listAll(ZfaContext.root())).ok, hasLength(1));
+      },
+    );
+  });
+
   group('AC2 crash/reopen — a fresh backend over the same store restores', () {
     test('a session saved before a "crash" loads after "reopen"', () async {
       final store = SecureSessionFileStore(

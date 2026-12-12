@@ -68,18 +68,18 @@ class ImportSessionUseCase {
       }
     }
 
-    final PortableSession normalized;
-    try {
-      normalized = _validator.validateAndNormalize(session);
-    } on SessionValidationException catch (error) {
+    final violations = _validator.validateViolations(session);
+    if (violations.isNotEmpty) {
       return Err<PortableSession, AppFailure>(
         AppFailure.boundaryViolation(
-          message: 'The session is invalid: ${error.errors.join('; ')}',
+          message:
+              'The session is invalid: '
+              '${violations.map((violation) => violation.message).join('; ')}',
           code: 'session.invalid',
           violations: <FieldViolation>[
-            for (final path in error.errors)
+            for (final violation in violations)
               FieldViolation(
-                path: '/$path',
+                path: violation.pointer,
                 expected: 'valid session field',
                 actual: 'invalid',
               ),
@@ -87,6 +87,7 @@ class ImportSessionUseCase {
         ),
       );
     }
+    final normalized = _validator.normalize(session);
     final saved = await _port.save(normalized, context);
     return saved.fold<Result<PortableSession, AppFailure>>(
       (_) => Ok<PortableSession, AppFailure>(normalized),

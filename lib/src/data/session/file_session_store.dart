@@ -42,7 +42,6 @@ class FileSessionStore implements SessionPort {
     PortableSession session,
     ZfaContext context,
   ) => sessionGuard(context, () async {
-    await sessionsDirectory.create(recursive: true);
     final target = _fileFor(session.id);
     final tmp = File('${target.path}.tmp');
     // Atomic write: the rename is the commit point.
@@ -51,6 +50,7 @@ class FileSessionStore implements SessionPort {
     // formats (spec FR-011). Absent version = legacy (tolerated).
     map['formatVersion'] = PortableSessionArtifact.version;
     try {
+      await sessionsDirectory.create(recursive: true);
       await tmp.writeAsString(jsonEncode(map), flush: true);
       await tmp.rename(target.path);
     } on FileSystemException {
@@ -68,7 +68,16 @@ class FileSessionStore implements SessionPort {
   ) => sessionGuard<PortableSession?>(context, () async {
     lastReadErrors.clear();
     final file = _fileFor(id);
-    if (!await file.exists()) return null;
+    final bool exists;
+    try {
+      exists = await file.exists();
+    } on FileSystemException {
+      throw AppFailure.storage(
+        message: 'The session could not be read.',
+        code: 'session.read',
+      );
+    }
+    if (!exists) return null;
     try {
       return _decode(await file.readAsString());
     } on SessionFileException catch (error) {
@@ -84,40 +93,51 @@ class FileSessionStore implements SessionPort {
   });
 
   @override
-  Future<Result<List<PortableSession>, AppFailure>> list(
-    ZfaContext context,
-  ) => sessionGuard(context, () async {
-    lastReadErrors.clear();
-    if (!await sessionsDirectory.exists()) return const <PortableSession>[];
-    final sessions = <PortableSession>[];
-    await for (final entity in sessionsDirectory.list()) {
-      if (entity is! File) continue;
-      final path = entity.path;
-      // The atomic-write temp files are ignored everywhere.
-      if (path.endsWith('.tmp')) continue;
-      if (!path.endsWith('.json')) continue;
-      try {
-        sessions.add(_decode(await File(path).readAsString()));
-      } on SessionFileException {
-        // Corrupt session: record and skip — the other sessions stay
-        // intact and loadable (FR-009 / SC-005).
-        lastReadErrors.add('Session file "$path" is corrupt and was skipped.');
-      } on FormatException {
-        lastReadErrors.add('Session file "$path" is corrupt and was skipped.');
-      } on FileSystemException {
-        lastReadErrors.add('Session file "$path" could not be read.');
-      }
-    }
-    sessions.sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
-    return sessions;
-  });
+  Future<Result<List<PortableSession>, AppFailure>> list(ZfaContext context) =>
+      sessionGuard(context, () async {
+        lastReadErrors.clear();
+        final sessions = <PortableSession>[];
+        try {
+          if (!await sessionsDirectory.exists())
+            return const <PortableSession>[];
+          await for (final entity in sessionsDirectory.list()) {
+            if (entity is! File) continue;
+            final path = entity.path;
+            // The atomic-write temp files are ignored everywhere.
+            if (path.endsWith('.tmp')) continue;
+            if (!path.endsWith('.json')) continue;
+            try {
+              sessions.add(_decode(await File(path).readAsString()));
+            } on SessionFileException {
+              // Corrupt session: record and skip — the other sessions stay
+              // intact and loadable (FR-009 / SC-005).
+              lastReadErrors.add(
+                'Session file "$path" is corrupt and was skipped.',
+              );
+            } on FormatException {
+              lastReadErrors.add(
+                'Session file "$path" is corrupt and was skipped.',
+              );
+            } on FileSystemException {
+              lastReadErrors.add('Session file "$path" could not be read.');
+            }
+          }
+        } on FileSystemException {
+          throw AppFailure.storage(
+            message: 'The sessions directory could not be read.',
+            code: 'session.list',
+          );
+        }
+        sessions.sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
+        return sessions;
+      });
 
   @override
   Future<Result<bool, AppFailure>> delete(String id, ZfaContext context) =>
       sessionGuard(context, () async {
         final file = _fileFor(id);
-        if (!await file.exists()) return false;
         try {
+          if (!await file.exists()) return false;
           await file.delete();
           return true;
         } on FileSystemException {

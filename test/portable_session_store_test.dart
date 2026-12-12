@@ -236,6 +236,23 @@ void main() {
     });
   });
 
+  group('typed boundary — filesystem errors never escape raw', () {
+    test('an uncreatable store path is an Err, not a throw', () async {
+      // A file where the sessions directory's parent should be: create()
+      // fails with a FileSystemException, which must surface as AppFailure.
+      final blocker = File('${tempDir.path}/blocked');
+      await blocker.writeAsString('not a directory');
+      final uncreatable = FileSessionStore(Directory(blocker.path));
+
+      final saved = await uncreatable.save(
+        sessionFor('x', 'X', 'https://x.test'),
+        testContext,
+      );
+      expect(saved.isErr, isTrue, reason: 'the raw exception was normalized');
+      expect(saved.errorOrNull?.code, 'session.write');
+    });
+  });
+
   group('CRUD through the port (SC-004)', () {
     test('save/load/list/delete with no file internals in the test', () async {
       SessionPort port = store;

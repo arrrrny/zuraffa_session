@@ -22,7 +22,10 @@ void main() {
 
   test('startup registers descriptors and opens the store', () async {
     final registry = ZfaTypeRegistry();
-    final module = SessionModule(storeDir: tempDir);
+    final module = SessionModule(
+      storeDir: tempDir,
+      secrets: InMemorySecureStorage(),
+    );
 
     expect(module.id, 'zuraffa_session');
     module.registerDescriptors(registry);
@@ -43,7 +46,10 @@ void main() {
   test(
     'usage round-trips through the scope without a global locator',
     () async {
-      final module = SessionModule(storeDir: tempDir);
+      final module = SessionModule(
+        storeDir: tempDir,
+        secrets: InMemorySecureStorage(),
+      );
       await module.start(testContext);
       final scope = module.scope!;
       final session = PortableSession.fromTrusted(
@@ -67,7 +73,10 @@ void main() {
   );
 
   test('start is idempotent and stop is idempotent', () async {
-    final module = SessionModule(storeDir: tempDir);
+    final module = SessionModule(
+      storeDir: tempDir,
+      secrets: InMemorySecureStorage(),
+    );
     final first = await module.start(testContext);
     expect(first.isOk, isTrue);
     final again = await module.start(testContext);

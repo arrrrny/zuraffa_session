@@ -30,7 +30,13 @@ import 'dart:io';
 import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
-final module = SessionModule(storeDir: Directory('/path/to/session-store'));
+final module = SessionModule(
+  storeDir: Directory('/path/to/session-store'),
+  // The at-rest encryption seam. Supply a PERSISTENT implementation
+  // (Keychain/Keystore/encrypted file) in production: InMemorySecureStorage
+  // is a test double whose envelopes vanish on restart.
+  secrets: myPersistentSecureStorage,
+);
 final started = await module.start(ZfaContext.root());
 if (started case Err(:final failure)) throw StateError('$failure');
 

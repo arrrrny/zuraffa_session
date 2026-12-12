@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:test/test.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
 import 'support/session_test_x.dart';
@@ -97,6 +98,39 @@ void main() {
       expect(b!.storage.first.value, 'v-b');
       expect(a.storage.any((e) => e.value == 'v-b'), isFalse);
       expect(b.storage.any((e) => e.value == 'v-a'), isFalse);
+    });
+  });
+
+  group('U19b — validation failures carry wire-shape pointers', () {
+    test('invalid fields map to JSON pointers', () async {
+      final invalid = sessionFor('', 'https://a.test').copyWith(
+        name: '',
+        cookies: [
+          CookieEntry.fromTrusted(
+            name: '',
+            value: 'v',
+            domain: '',
+            path: '/',
+            expiresAt: null,
+            secure: false,
+            httpOnly: false,
+          ),
+        ],
+      );
+
+      final result = await manager.save(invalid, testContext);
+      final failure = result.errorOrNull!;
+      expect(failure.code, 'session.invalid');
+      final violations = (failure as BoundaryViolationFailure).violations;
+      expect(
+        violations.map((violation) => violation.path),
+        containsAll(<String>[
+          '/id',
+          '/name',
+          '/cookies/0/name',
+          '/cookies/0/domain',
+        ]),
+      );
     });
   });
 }

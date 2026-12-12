@@ -11,7 +11,10 @@
 /// Composition is module-based, never a global locator:
 ///
 /// ```dart
-/// final module = SessionModule(storeDir: Directory('/sessions'));
+/// final module = SessionModule(
+///   storeDir: Directory('/sessions'),
+///   secrets: myPersistentSecureStorage,
+/// );
 /// await ZuraffaBootstrap.run(modules: [module]);
 /// final sessions = module.scope!.port;
 /// await sessions.save(session, ZfaContext.root());

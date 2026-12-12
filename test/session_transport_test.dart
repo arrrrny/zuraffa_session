@@ -198,6 +198,7 @@ void main() {
     test('di_resolves_manager_and_round_trips', () async {
       final module = SessionModule(
         storeDir: Directory('${tempDir.path}/store'),
+        secrets: InMemorySecureStorage(),
       );
       final started = await module.start(testContext);
       expect(started.isOk, isTrue, reason: '${started.errorOrNull}');

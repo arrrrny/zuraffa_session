@@ -37,17 +37,19 @@ class SessionManager {
     PortableSession session,
     ZfaContext context,
   ) {
-    final errors = _validator.validate(session);
-    if (errors.isNotEmpty) {
+    final violations = _validator.validateViolations(session);
+    if (violations.isNotEmpty) {
       return Future.value(
         Err<void, AppFailure>(
           AppFailure.boundaryViolation(
-            message: 'The session is invalid: ${errors.join('; ')}',
+            message:
+                'The session is invalid: '
+                '${violations.map((violation) => violation.message).join('; ')}',
             code: 'session.invalid',
             violations: <FieldViolation>[
-              for (final error in errors)
+              for (final violation in violations)
                 FieldViolation(
-                  path: '/$error',
+                  path: violation.pointer,
                   expected: 'valid session field',
                   actual: 'invalid',
                 ),

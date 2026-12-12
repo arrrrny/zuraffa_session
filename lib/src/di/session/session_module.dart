@@ -16,18 +16,26 @@ import 'session_scope.dart';
 /// never through `get<T>()`.
 ///
 /// ```dart
-/// final module = SessionModule(storeDir: Directory('/sessions'));
+/// final module = SessionModule(
+///   storeDir: Directory('/sessions'),
+///   secrets: myPersistentSecureStorage,
+/// );
 /// await ZuraffaBootstrap.run(modules: [module]);
 /// final sessions = module.scope?.port;
 /// ```
 final class SessionModule extends ZfaModule {
-  SessionModule({required this.storeDir, SecureStoragePort? secrets})
-    : secrets = secrets ?? InMemorySecureStorage();
+  SessionModule({required this.storeDir, required this.secrets});
 
   /// Root directory holding the file-backed session store.
   final Directory storeDir;
 
   /// The at-rest encryption seam handed to the secure session store.
+  ///
+  /// Required on purpose: this is where every secret-bearing envelope lives,
+  /// so a caller must choose it. A persistent implementation (Keychain,
+  /// Keystore, an encrypted file) is what production needs;
+  /// `InMemorySecureStorage` is only a deterministic test double whose
+  /// envelopes vanish on restart.
   final SecureStoragePort secrets;
 
   SessionScope? _scope;

@@ -16,8 +16,10 @@ import 'session_store_port.dart';
 /// JSON envelope and written through a [SecureStoragePort] — the at-rest
 /// encryption seam — so the raw secret bytes never sit in a plaintext file, a
 /// `ZfaStore`, a UI document, a log or a failure. The non-sensitive metadata
-/// is mirrored to a sibling `*.meta.json` file so a UI/store may list sessions
-/// without ever touching the secure envelope.
+/// is mirrored to a sibling `*.meta.json` file under `<root>/secure/` so a
+/// UI/store may list sessions without ever touching the secure envelope, and
+/// the plaintext mirror never collides with the portable session files under
+/// `<root>/sessions/`.
 ///
 /// A corrupt secure entry is an `Err` carrying `session.corrupt`; a crash
 /// mid-write leaves either the prior envelope or a `.tmp` that is ignored on
@@ -28,7 +30,7 @@ class SecureSessionFileStore implements SessionStorePort {
 
   SecureSessionFileStore({required this.root, required this.secrets});
 
-  Directory get _dir => Directory('${root.path}/sessions');
+  Directory get _dir => Directory('${root.path}/secure');
 
   File _metaFor(String id) => File('${_dir.path}/$id.meta.json');
 
@@ -39,7 +41,14 @@ class SecureSessionFileStore implements SessionStorePort {
     SessionSnapshot snapshot,
     ZfaContext context,
   ) => sessionGuard(context, () async {
-    await _dir.create(recursive: true);
+    try {
+      await _dir.create(recursive: true);
+    } on FileSystemException {
+      throw AppFailure.storage(
+        message: 'The session metadata directory could not be created.',
+        code: 'session.write',
+      );
+    }
     final id = snapshot.metadata.id;
     // Sensitive material -> encrypted secure store.
     final written = await secrets.write(
@@ -87,12 +96,10 @@ class SecureSessionFileStore implements SessionStorePort {
         final removed = await secrets.remove(_secureKey(id));
         if (removed.isErr) throw removed.errorOrNull!;
         final meta = _metaFor(id);
-        if (await meta.exists()) {
-          try {
-            await meta.delete();
-          } on FileSystemException {
-            // best-effort; the secure entry is the source of truth.
-          }
+        try {
+          if (await meta.exists()) await meta.delete();
+        } on FileSystemException {
+          // best-effort; the secure entry is the source of truth.
         }
         return removed.valueOrNull ?? false;
       });
@@ -103,26 +110,33 @@ class SecureSessionFileStore implements SessionStorePort {
   ) => sessionGuard(context, () async {
     // Listing reads the plaintext metadata mirror only — never the secure
     // envelope — so a UI/store can enumerate without touching secrets (AC3).
-    if (!await _dir.exists()) return const <SessionSnapshot>[];
     final out = <SessionSnapshot>[];
-    await for (final entity in _dir.list()) {
-      if (entity is! File || !entity.path.endsWith('.meta.json')) continue;
-      try {
-        final meta =
-            jsonDecode(await entity.readAsString()) as Map<String, dynamic>;
-        final metadata = SessionMeta.fromJson(meta);
-        if (metadata.isExpired()) continue;
-        out.add(
-          SessionSnapshot(
-            metadata: metadata,
-            cookies: const [],
-            partitions: const [],
-            credentials: const {},
-          ),
-        );
-      } catch (_) {
-        // A corrupt metadata mirror is skipped, never fatal (AC2).
+    try {
+      if (!await _dir.exists()) return const <SessionSnapshot>[];
+      await for (final entity in _dir.list()) {
+        if (entity is! File || !entity.path.endsWith('.meta.json')) continue;
+        try {
+          final meta =
+              jsonDecode(await entity.readAsString()) as Map<String, dynamic>;
+          final metadata = SessionMeta.fromJson(meta);
+          if (metadata.isExpired()) continue;
+          out.add(
+            SessionSnapshot(
+              metadata: metadata,
+              cookies: const [],
+              partitions: const [],
+              credentials: const {},
+            ),
+          );
+        } catch (_) {
+          // A corrupt metadata mirror is skipped, never fatal (AC2).
+        }
       }
+    } on FileSystemException {
+      throw AppFailure.storage(
+        message: 'The secure session directory could not be read.',
+        code: 'session.list',
+      );
     }
     out.sort((a, b) => a.metadata.updatedAt.compareTo(b.metadata.updatedAt));
     return out;
