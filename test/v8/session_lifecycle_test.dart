@@ -1,12 +1,39 @@
 import 'dart:io';
 
 import 'package:test/test.dart';
-import 'package:zuraffa/zuraffa.dart';
+import 'package:zuraffa_core/runtime.dart' hide SessionService;
 import 'package:zuraffa_session/zuraffa_session.dart';
+
+import '../support/session_test_x.dart';
 
 /// AC2 — crash/reopen, expiry, logout, profile isolation and malformed
 /// persisted-data behaviours, driven through the public surface only.
 void main() {
+  group('AC2 store isolation', () {
+    test(
+      'the secure metadata mirror never leaks into the portable listing',
+      () async {
+        final root = _tempDir();
+        final secure = SecureSessionFileStore(
+          root: root,
+          secrets: InMemorySecureStorage(),
+        );
+        final saved = await secure.save(_snapshot('s1'), ZfaContext.root());
+        expect(saved.isOk, isTrue, reason: '${saved.errorOrNull}');
+
+        final port = FileSessionStore(root);
+        final listed = await port.list(ZfaContext.root());
+        expect(listed.ok, isEmpty);
+        expect(
+          port.lastReadErrors,
+          isEmpty,
+          reason: 'the secure mirror is not a corrupt session file',
+        );
+        expect((await secure.listAll(ZfaContext.root())).ok, hasLength(1));
+      },
+    );
+  });
+
   group('AC2 crash/reopen — a fresh backend over the same store restores', () {
     test('a session saved before a "crash" loads after "reopen"', () async {
       final store = SecureSessionFileStore(
@@ -14,11 +41,11 @@ void main() {
         secrets: InMemorySecureStorage(),
       );
       final first = SessionService(store: store);
-      await first.save(_snapshot('s1'), ctx: ZfaContext.root());
+      await first.save(_snapshot('s1'), ZfaContext.root());
 
       // Simulate a crash/reopen: a brand-new service over the same store.
       final second = SessionService(store: store);
-      final restored = await second.load('s1', ctx: ZfaContext.root());
+      final restored = (await second.load('s1', ZfaContext.root())).ok;
       expect(restored, isNotNull);
       expect(restored!.cookies.single.value, 'secret-cookie-value-s1');
     });
@@ -33,10 +60,10 @@ void main() {
         final past = DateTime.now().millisecondsSinceEpoch - 1000;
         await service.save(
           _snapshot('old', expiresAt: past),
-          ctx: ZfaContext.root(),
+          ZfaContext.root(),
         );
 
-        final loaded = await service.load('old', ctx: ZfaContext.root());
+        final loaded = (await service.load('old', ZfaContext.root())).ok;
         expect(loaded, isNull);
       },
     );
@@ -47,9 +74,9 @@ void main() {
       final future = DateTime.now().millisecondsSinceEpoch + 60000;
       await service.save(
         _snapshot('live', expiresAt: future),
-        ctx: ZfaContext.root(),
+        ZfaContext.root(),
       );
-      expect(await service.load('live', ctx: ZfaContext.root()), isNotNull);
+      expect((await service.load('live', ZfaContext.root())).ok, isNotNull);
     });
   });
 
@@ -57,9 +84,9 @@ void main() {
     test('logout clears the session so a later load is null', () async {
       final store = InMemorySessionStore();
       final service = SessionService(store: store);
-      await service.save(_snapshot('s'), ctx: ZfaContext.root());
-      await service.logout('s', ctx: ZfaContext.root());
-      expect(await service.load('s', ctx: ZfaContext.root()), isNull);
+      await service.save(_snapshot('s'), ZfaContext.root());
+      await service.logout('s', ZfaContext.root());
+      expect((await service.load('s', ZfaContext.root())).ok, isNull);
     });
   });
 
@@ -67,20 +94,17 @@ void main() {
     test('sessions in one profile never leak into another', () async {
       final store = InMemorySessionStore();
       final service = SessionService(store: store);
-      await service.save(
-        _snapshot('a', profile: 'work'),
-        ctx: ZfaContext.root(),
-      );
+      await service.save(_snapshot('a', profile: 'work'), ZfaContext.root());
       await service.save(
         _snapshot('b', profile: 'personal'),
-        ctx: ZfaContext.root(),
+        ZfaContext.root(),
       );
 
-      final work = await service.list(profile: 'work', ctx: ZfaContext.root());
-      final personal = await service.list(
+      final work = (await service.list(ZfaContext.root(), profile: 'work')).ok;
+      final personal = (await service.list(
+        ZfaContext.root(),
         profile: 'personal',
-        ctx: ZfaContext.root(),
-      );
+      )).ok;
       expect(work.map((m) => m.id), ['a']);
       expect(personal.map((m) => m.id), ['b']);
     });
@@ -93,12 +117,8 @@ void main() {
         final store = InMemorySessionStore();
         store.corrupt('bad');
         final service = SessionService(store: store);
-        await expectLater(
-          service.load('bad', ctx: ZfaContext.root()),
-          throwsA(
-            isA<SessionFailure>().having((f) => f.code, 'code', 'corrupt'),
-          ),
-        );
+        final result = await service.load('bad', ZfaContext.root());
+        expect(result.errorOrNull?.code, SessionFailures.corruptCode);
       },
     );
   });

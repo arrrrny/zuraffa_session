@@ -1,4 +1,4 @@
-import 'package:zuraffa/zuraffa.dart';
+import 'package:zuraffa_core/runtime.dart' hide SessionService;
 
 import 'session_metadata.dart';
 import 'session_service.dart';
@@ -10,22 +10,29 @@ import 'session_store_port.dart';
 ///
 /// HTTP, browser-core and WebView adapters all satisfy this one surface, so a
 /// consumer's mock contract test runs unchanged across transports with no
-/// private implementation import.
+/// private implementation import. Every method takes the trailing
+/// [ZfaContext] and returns `Result<T, AppFailure>`.
 abstract class SessionContract {
   /// Persists [snapshot] (secrets handled by the secure store port).
-  Future<void> persist(SessionSnapshot snapshot, {required ZfaContext ctx});
+  Future<Result<void, AppFailure>> persist(
+    SessionSnapshot snapshot,
+    ZfaContext context,
+  );
 
   /// Restores the live snapshot at [id], or `null` when absent/expired.
-  Future<SessionSnapshot?> restore(String id, {required ZfaContext ctx});
+  Future<Result<SessionSnapshot?, AppFailure>> restore(
+    String id,
+    ZfaContext context,
+  );
 
   /// Lists non-sensitive metadata, optionally scoped to a [profile].
-  Future<List<SessionMeta>> sessions({
+  Future<Result<List<SessionMeta>, AppFailure>> sessions(
+    ZfaContext context, {
     String? profile,
-    required ZfaContext ctx,
   });
 
   /// Clears the session at [id].
-  Future<void> clear(String id, {required ZfaContext ctx});
+  Future<Result<void, AppFailure>> clear(String id, ZfaContext context);
 }
 
 /// Shared adapter base: every transport adapter is a thin wrapper over a
@@ -37,22 +44,26 @@ class _BaseSessionAdapter implements SessionContract {
   final SessionService _service;
 
   @override
-  Future<void> persist(SessionSnapshot snapshot, {required ZfaContext ctx}) =>
-      _service.save(snapshot, ctx: ctx);
+  Future<Result<void, AppFailure>> persist(
+    SessionSnapshot snapshot,
+    ZfaContext context,
+  ) => _service.save(snapshot, context);
 
   @override
-  Future<SessionSnapshot?> restore(String id, {required ZfaContext ctx}) =>
-      _service.load(id, ctx: ctx);
+  Future<Result<SessionSnapshot?, AppFailure>> restore(
+    String id,
+    ZfaContext context,
+  ) => _service.load(id, context);
 
   @override
-  Future<List<SessionMeta>> sessions({
+  Future<Result<List<SessionMeta>, AppFailure>> sessions(
+    ZfaContext context, {
     String? profile,
-    required ZfaContext ctx,
-  }) => _service.list(profile: profile, ctx: ctx);
+  }) => _service.list(context, profile: profile);
 
   @override
-  Future<void> clear(String id, {required ZfaContext ctx}) =>
-      _service.logout(id, ctx: ctx);
+  Future<Result<void, AppFailure>> clear(String id, ZfaContext context) =>
+      _service.logout(id, context);
 }
 
 /// HTTP transport adapter (e.g. a scraper's HTTP client session).

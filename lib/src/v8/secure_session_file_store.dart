@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:zuraffa/zuraffa.dart';
+import 'package:zuraffa_core/runtime.dart';
 
+import '../session_guard.dart';
+import 'secure_storage_port.dart';
 import 'session_failure.dart';
 import 'session_metadata.dart';
 import 'session_snapshot.dart';
@@ -13,104 +15,130 @@ import 'session_store_port.dart';
 /// The sensitive material (cookies, storage, credentials) is serialized to a
 /// JSON envelope and written through a [SecureStoragePort] — the at-rest
 /// encryption seam — so the raw secret bytes never sit in a plaintext file, a
-/// `ZfaStore`, a UI document, a log or an exception. The non-sensitive
-/// metadata is mirrored to a sibling `*.meta.json` file so a UI/store may list
-/// sessions without ever touching the secure envelope.
+/// `ZfaStore`, a UI document, a log or a failure. The non-sensitive metadata
+/// is mirrored to a sibling `*.meta.json` file under `<root>/secure/` so a
+/// UI/store may list sessions without ever touching the secure envelope, and
+/// the plaintext mirror never collides with the portable session files under
+/// `<root>/sessions/`.
 ///
-/// A corrupt secure entry surfaces a typed [SessionFailure] with code
-/// `corrupt`; a crash mid-write leaves either the prior envelope or a `.tmp`
-/// that is ignored on read — never a half-written session.
+/// A corrupt secure entry is an `Err` carrying `session.corrupt`; a crash
+/// mid-write leaves either the prior envelope or a `.tmp` that is ignored on
+/// read — never a half-written session.
 class SecureSessionFileStore implements SessionStorePort {
   final Directory root;
   final SecureStoragePort secrets;
 
   SecureSessionFileStore({required this.root, required this.secrets});
 
-  Directory get _dir => Directory('${root.path}/sessions');
+  Directory get _dir => Directory('${root.path}/secure');
 
   File _metaFor(String id) => File('${_dir.path}/$id.meta.json');
 
   String _secureKey(String id) => 'session:$id';
 
   @override
-  Future<void> save(SessionSnapshot snapshot, {required ZfaContext ctx}) async {
-    ctx.cancellation.throwIfCancelled();
-    await _dir.create(recursive: true);
+  Future<Result<void, AppFailure>> save(
+    SessionSnapshot snapshot,
+    ZfaContext context,
+  ) => sessionGuard(context, () async {
+    try {
+      await _dir.create(recursive: true);
+    } on FileSystemException {
+      throw AppFailure.storage(
+        message: 'The session metadata directory could not be created.',
+        code: 'session.write',
+      );
+    }
     final id = snapshot.metadata.id;
     // Sensitive material -> encrypted secure store.
-    await secrets.write(_secureKey(id), snapshot.toSecureJson());
+    final written = await secrets.write(
+      _secureKey(id),
+      snapshot.toSecureJson(),
+    );
+    if (written.isErr) throw written.errorOrNull!;
     // Non-sensitive metadata -> plaintext mirror for UI/store listing.
     final metaTmp = File('${_metaFor(id).path}.tmp');
-    await metaTmp.writeAsString(
-      jsonEncode(snapshot.toMetadataDocument()),
-      flush: true,
-    );
-    await metaTmp.rename(_metaFor(id).path);
-  }
+    try {
+      await metaTmp.writeAsString(
+        jsonEncode(snapshot.toMetadataDocument()),
+        flush: true,
+      );
+      await metaTmp.rename(_metaFor(id).path);
+    } on FileSystemException {
+      throw AppFailure.storage(
+        message: 'The session metadata could not be written.',
+        code: 'session.write',
+      );
+    }
+  });
 
   @override
-  Future<SessionSnapshot?> load(String id, {required ZfaContext ctx}) async {
-    ctx.cancellation.throwIfCancelled();
-    final Map<String, dynamic>? envelope;
+  Future<Result<SessionSnapshot?, AppFailure>> load(
+    String id,
+    ZfaContext context,
+  ) => sessionGuard<SessionSnapshot?>(context, () async {
+    final envelope = await secrets.read(_secureKey(id));
+    if (envelope.isErr) throw envelope.errorOrNull!;
+    final data = envelope.valueOrNull;
+    if (data == null) return null;
     try {
-      envelope = await secrets.read(_secureKey(id));
-    } on SecureStorageException {
-      throw SessionFailure.corrupt(id);
-    }
-    if (envelope == null) return null;
-    try {
-      final snapshot = SessionSnapshot.fromSecureJson(envelope);
+      final snapshot = SessionSnapshot.fromSecureJson(data);
       if (snapshot.metadata.isExpired()) return null;
       return snapshot;
-    } on SessionFailure {
-      rethrow;
     } catch (_) {
-      throw SessionFailure.corrupt(id);
+      throw SessionFailures.corrupt(id);
     }
-  }
+  });
 
   @override
-  Future<bool> delete(String id, {required ZfaContext ctx}) async {
-    ctx.cancellation.throwIfCancelled();
-    final removed = await secrets.remove(_secureKey(id));
-    final meta = _metaFor(id);
-    if (await meta.exists()) {
-      try {
-        await meta.delete();
-      } on FileSystemException {
-        // best-effort; the secure entry is the source of truth.
-      }
-    }
-    return removed;
-  }
+  Future<Result<bool, AppFailure>> delete(String id, ZfaContext context) =>
+      sessionGuard(context, () async {
+        final removed = await secrets.remove(_secureKey(id));
+        if (removed.isErr) throw removed.errorOrNull!;
+        final meta = _metaFor(id);
+        try {
+          if (await meta.exists()) await meta.delete();
+        } on FileSystemException {
+          // best-effort; the secure entry is the source of truth.
+        }
+        return removed.valueOrNull ?? false;
+      });
 
   @override
-  Future<List<SessionSnapshot>> listAll({required ZfaContext ctx}) async {
-    ctx.cancellation.throwIfCancelled();
+  Future<Result<List<SessionSnapshot>, AppFailure>> listAll(
+    ZfaContext context,
+  ) => sessionGuard(context, () async {
     // Listing reads the plaintext metadata mirror only — never the secure
     // envelope — so a UI/store can enumerate without touching secrets (AC3).
-    if (!await _dir.exists()) return const [];
     final out = <SessionSnapshot>[];
-    await for (final entity in _dir.list()) {
-      if (entity is! File || !entity.path.endsWith('.meta.json')) continue;
-      try {
-        final meta =
-            jsonDecode(await entity.readAsString()) as Map<String, dynamic>;
-        final metadata = SessionMeta.fromJson(meta);
-        if (metadata.isExpired()) continue;
-        out.add(
-          SessionSnapshot(
-            metadata: metadata,
-            cookies: const [],
-            partitions: const [],
-            credentials: const {},
-          ),
-        );
-      } catch (_) {
-        // A corrupt metadata mirror is skipped, never fatal (AC2).
+    try {
+      if (!await _dir.exists()) return const <SessionSnapshot>[];
+      await for (final entity in _dir.list()) {
+        if (entity is! File || !entity.path.endsWith('.meta.json')) continue;
+        try {
+          final meta =
+              jsonDecode(await entity.readAsString()) as Map<String, dynamic>;
+          final metadata = SessionMeta.fromJson(meta);
+          if (metadata.isExpired()) continue;
+          out.add(
+            SessionSnapshot(
+              metadata: metadata,
+              cookies: const [],
+              partitions: const [],
+              credentials: const {},
+            ),
+          );
+        } catch (_) {
+          // A corrupt metadata mirror is skipped, never fatal (AC2).
+        }
       }
+    } on FileSystemException {
+      throw AppFailure.storage(
+        message: 'The secure session directory could not be read.',
+        code: 'session.list',
+      );
     }
     out.sort((a, b) => a.metadata.updatedAt.compareTo(b.metadata.updatedAt));
     return out;
-  }
+  });
 }

@@ -9,6 +9,21 @@ class SessionValidationException implements Exception {
   String toString() => 'SessionValidationException: ${errors.join('; ')}';
 }
 
+/// One validation problem: a human-readable [message] and the RFC 6901
+/// [pointer] of the offending field in the session's wire shape.
+class SessionViolation {
+  const SessionViolation(this.pointer, this.message);
+
+  /// The JSON pointer into the wire shape (e.g. `/cookies/0/name`).
+  final String pointer;
+
+  /// The human-readable problem description.
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// Validates and normalizes [PortableSession] data for consistency across
 /// saves and imports (spec FR-010).
 ///
@@ -33,37 +48,75 @@ class SessionValidator {
     return null;
   }
 
-  /// Returns validation errors for [session] (empty list means valid).
-  List<String> validate(PortableSession session) {
-    final errors = <String>[];
-    if (session.id.trim().isEmpty) errors.add('session id must not be empty');
+  /// Returns validation problems for [session] (empty list means valid).
+  ///
+  /// Each problem carries the message and the JSON pointer of the offending
+  /// field in the session's wire shape (`/id`, `/cookies/0/name`, …), so
+  /// consumers can branch on a stable location instead of parsing prose.
+  List<SessionViolation> validateViolations(PortableSession session) {
+    final violations = <SessionViolation>[];
+    if (session.id.trim().isEmpty) {
+      violations.add(
+        const SessionViolation('/id', 'session id must not be empty'),
+      );
+    }
     if (session.name.trim().isEmpty) {
-      errors.add('session name must not be empty');
+      violations.add(
+        const SessionViolation('/name', 'session name must not be empty'),
+      );
     }
     if (session.origin.trim().isEmpty) {
-      errors.add('session origin must not be empty');
+      violations.add(
+        const SessionViolation('/origin', 'session origin must not be empty'),
+      );
     }
-    for (final cookie in session.cookies) {
+    for (var i = 0; i < session.cookies.length; i++) {
+      final cookie = session.cookies[i];
       if (cookie.name.trim().isEmpty) {
-        errors.add('cookie name must not be empty');
+        violations.add(
+          SessionViolation('/cookies/$i/name', 'cookie name must not be empty'),
+        );
       }
       if (cookie.domain.trim().isEmpty) {
-        errors.add('cookie domain must not be empty');
+        violations.add(
+          SessionViolation(
+            '/cookies/$i/domain',
+            'cookie domain must not be empty',
+          ),
+        );
       }
     }
-    for (final entry in session.storage) {
+    for (var i = 0; i < session.storage.length; i++) {
+      final entry = session.storage[i];
       if (entry.key.trim().isEmpty) {
-        errors.add('storage key must not be empty');
+        violations.add(
+          SessionViolation('/storage/$i/key', 'storage key must not be empty'),
+        );
       }
       if (canonicalArea(entry.area) == null) {
-        errors.add('storage area must be one of ${validAreas.join(', ')}');
+        violations.add(
+          SessionViolation(
+            '/storage/$i/area',
+            'storage area must be one of ${validAreas.join(', ')}',
+          ),
+        );
       }
       if (entry.origin.trim().isEmpty) {
-        errors.add('storage origin must not be empty');
+        violations.add(
+          SessionViolation(
+            '/storage/$i/origin',
+            'storage origin must not be empty',
+          ),
+        );
       }
     }
-    return errors;
+    return violations;
   }
+
+  /// Returns validation errors for [session] (empty list means valid).
+  List<String> validate(PortableSession session) => [
+    for (final violation in validateViolations(session)) violation.message,
+  ];
 
   /// Applies safe defaults without changing valid values: an empty cookie path
   /// becomes [defaultCookiePath]; a valid area's casing is normalized.

@@ -35,8 +35,6 @@ Run `dart pub get` after the swap so `pubspec.lock` re-resolves.
 
 ## Other dependency notes
 
-- `get_it` is imported directly by `test/session_transport_test.dart`, so it must be
-  declared in `dev_dependencies` (current: `^9.2.1`) or the dry-run warns.
 - `pubspec.lock` is gitignored in this repo (library convention) — it is not committed.
 
 ## Scripts

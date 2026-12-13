@@ -1,3 +1,4 @@
+// dart format width=80
 part of 'portable_session.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
@@ -30,8 +31,22 @@ final class PortableSession implements ZorphyEntityBase<String> {
 
   static const PortableSessionLenses lenses = PortableSessionLenses();
 
-  static const ZorphyEntityDescriptor<PortableSession> descriptor =
+  static const ZorphySingleKeyDescriptor<PortableSession> descriptor =
       _PortableSessionDescriptor._();
+
+  static const String idPointer = '/id';
+
+  static const String namePointer = '/name';
+
+  static const String originPointer = '/origin';
+
+  static const String createdAtPointer = '/createdAt';
+
+  static const String updatedAtPointer = '/updatedAt';
+
+  static const String cookiesPointer = '/cookies';
+
+  static const String storagePointer = '/storage';
 
   PortableSessionCopyWith get copyWith => _PortableSessionCopyWith(this);
 
@@ -132,34 +147,38 @@ final class PortableSession implements ZorphyEntityBase<String> {
       }
     }
     final Object? raw_id = rawMap['id'];
-    final String? _id = _boundaryAs<String>(raw_id, '/id', violations);
+    final String? _id = _boundaryAs<String>(raw_id, idPointer, violations);
     final Object? raw_name = rawMap['name'];
-    final String? _name = _boundaryAs<String>(raw_name, '/name', violations);
+    final String? _name = _boundaryAs<String>(
+      raw_name,
+      namePointer,
+      violations,
+    );
     final Object? raw_origin = rawMap['origin'];
     final String? _origin = _boundaryAs<String>(
       raw_origin,
-      '/origin',
+      originPointer,
       violations,
     );
     final Object? raw_createdAt = rawMap['createdAt'];
     final int? _createdAt = _boundaryAs<int>(
       raw_createdAt,
-      '/createdAt',
+      createdAtPointer,
       violations,
     );
     final Object? raw_updatedAt = rawMap['updatedAt'];
     final int? _updatedAt = _boundaryAs<int>(
       raw_updatedAt,
-      '/updatedAt',
+      updatedAtPointer,
       violations,
     );
     final Object? raw_cookies = rawMap['cookies'];
     List<CookieEntry>? _cookies;
-    final list_cookies = _boundaryList(raw_cookies, '/cookies', violations);
+    final list_cookies = _boundaryList(raw_cookies, cookiesPointer, violations);
     if (list_cookies != null) {
       final decoded_cookies = <CookieEntry>[];
       for (var i = 0; i < list_cookies.length; i++) {
-        final path_cookies = '/cookies' + '[$i]';
+        final path_cookies = cookiesPointer + '[$i]';
         final element_cookies = _boundaryObject(
           list_cookies[i],
           path_cookies,
@@ -183,11 +202,11 @@ final class PortableSession implements ZorphyEntityBase<String> {
     }
     final Object? raw_storage = rawMap['storage'];
     List<StorageEntry>? _storage;
-    final list_storage = _boundaryList(raw_storage, '/storage', violations);
+    final list_storage = _boundaryList(raw_storage, storagePointer, violations);
     if (list_storage != null) {
       final decoded_storage = <StorageEntry>[];
       for (var i = 0; i < list_storage.length; i++) {
-        final path_storage = '/storage' + '[$i]';
+        final path_storage = storagePointer + '[$i]';
         final element_storage = _boundaryObject(
           list_storage[i],
           path_storage,
@@ -231,7 +250,7 @@ final class PortableSession implements ZorphyEntityBase<String> {
   Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
     if (depth > maxDepth) {
       throw StateError(
-        'max_depth_exceeded: depth $depth > maxDepth 64 while encoding PortableSession',
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding PortableSession',
       );
     }
     final map = <String, Object?>{};
@@ -267,39 +286,39 @@ final class PortableSession implements ZorphyEntityBase<String> {
   /// A pointer this node does not carry answers `null`.
   static ZorphyLens<PortableSession, Object?>? resolvePath(String pointer) {
     return switch (pointer) {
-      '/id' => ZorphyLens<PortableSession, Object?>(
-        path: '/id',
+      idPointer => ZorphyLens<PortableSession, Object?>(
+        path: idPointer,
         get: (root) => root.id,
         set: (root, value) => root.copyWith(id: value as String),
       ),
-      '/name' => ZorphyLens<PortableSession, Object?>(
-        path: '/name',
+      namePointer => ZorphyLens<PortableSession, Object?>(
+        path: namePointer,
         get: (root) => root.name,
         set: (root, value) => root.copyWith(name: value as String),
       ),
-      '/origin' => ZorphyLens<PortableSession, Object?>(
-        path: '/origin',
+      originPointer => ZorphyLens<PortableSession, Object?>(
+        path: originPointer,
         get: (root) => root.origin,
         set: (root, value) => root.copyWith(origin: value as String),
       ),
-      '/createdAt' => ZorphyLens<PortableSession, Object?>(
-        path: '/createdAt',
+      createdAtPointer => ZorphyLens<PortableSession, Object?>(
+        path: createdAtPointer,
         get: (root) => root.createdAt,
         set: (root, value) => root.copyWith(createdAt: value as int),
       ),
-      '/updatedAt' => ZorphyLens<PortableSession, Object?>(
-        path: '/updatedAt',
+      updatedAtPointer => ZorphyLens<PortableSession, Object?>(
+        path: updatedAtPointer,
         get: (root) => root.updatedAt,
         set: (root, value) => root.copyWith(updatedAt: value as int),
       ),
-      '/cookies' => ZorphyLens<PortableSession, Object?>(
-        path: '/cookies',
+      cookiesPointer => ZorphyLens<PortableSession, Object?>(
+        path: cookiesPointer,
         get: (root) => root.cookies,
         set: (root, value) =>
             root.copyWith(cookies: value as List<CookieEntry>),
       ),
-      '/storage' => ZorphyLens<PortableSession, Object?>(
-        path: '/storage',
+      storagePointer => ZorphyLens<PortableSession, Object?>(
+        path: storagePointer,
         get: (root) => root.storage,
         set: (root, value) =>
             root.copyWith(storage: value as List<StorageEntry>),
@@ -348,7 +367,6 @@ final class _PortableSessionCopyWith implements PortableSessionCopyWith {
     );
   }
 }
-
 
 final class PortableSessionPatch implements ZorphyPatch<PortableSession> {
   PortableSessionPatch({
@@ -482,6 +500,61 @@ final class PortableSessionPatch implements ZorphyPatch<PortableSession> {
   }
 
   @override
+  Set<String> get changedPaths {
+    final paths = <String>{};
+    for (final pointer in this.id.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? PortableSession.idPointer
+            : '${PortableSession.idPointer}$pointer',
+      );
+    }
+    for (final pointer in this.name.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? PortableSession.namePointer
+            : '${PortableSession.namePointer}$pointer',
+      );
+    }
+    for (final pointer in this.origin.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? PortableSession.originPointer
+            : '${PortableSession.originPointer}$pointer',
+      );
+    }
+    for (final pointer in this.createdAt.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? PortableSession.createdAtPointer
+            : '${PortableSession.createdAtPointer}$pointer',
+      );
+    }
+    for (final pointer in this.updatedAt.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? PortableSession.updatedAtPointer
+            : '${PortableSession.updatedAtPointer}$pointer',
+      );
+    }
+    for (final pointer in this.cookies.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? PortableSession.cookiesPointer
+            : '${PortableSession.cookiesPointer}$pointer',
+      );
+    }
+    for (final pointer in this.storage.changedPaths) {
+      paths.add(
+        pointer.isEmpty
+            ? PortableSession.storagePointer
+            : '${PortableSession.storagePointer}$pointer',
+      );
+    }
+    return paths;
+  }
+
+  @override
   PortableSession apply(covariant PortableSession target) {
     if (isEmpty) return target;
     return target.copyWith(
@@ -585,20 +658,38 @@ final class PortableSessionPatch implements ZorphyPatch<PortableSession> {
     PortableSession next,
   ) {
     if (identical(previous, next)) return PortableSessionPatch();
-    var changes = PortableSessionPatch();
-    if (previous.id != next.id) changes = changes.withId(next.id);
-    if (previous.name != next.name) changes = changes.withName(next.name);
-    if (previous.origin != next.origin)
-      changes = changes.withOrigin(next.origin);
-    if (previous.createdAt != next.createdAt)
-      changes = changes.withCreatedAt(next.createdAt);
-    if (previous.updatedAt != next.updatedAt)
-      changes = changes.withUpdatedAt(next.updatedAt);
-    if (!zorphyCollectionEquals(previous.cookies, next.cookies))
-      changes = changes.withCookies(next.cookies);
-    if (!zorphyCollectionEquals(previous.storage, next.storage))
-      changes = changes.withStorage(next.storage);
-    return changes;
+    final patch_id = previous.id != next.id
+        ? PatchValue<String>.set(next.id)
+        : const PatchValue<String>.unchanged();
+    final patch_name = previous.name != next.name
+        ? PatchValue<String>.set(next.name)
+        : const PatchValue<String>.unchanged();
+    final patch_origin = previous.origin != next.origin
+        ? PatchValue<String>.set(next.origin)
+        : const PatchValue<String>.unchanged();
+    final patch_createdAt = previous.createdAt != next.createdAt
+        ? PatchValue<int>.set(next.createdAt)
+        : const PatchValue<int>.unchanged();
+    final patch_updatedAt = previous.updatedAt != next.updatedAt
+        ? PatchValue<int>.set(next.updatedAt)
+        : const PatchValue<int>.unchanged();
+    final patch_cookies =
+        !zorphyCollectionEquals(previous.cookies, next.cookies)
+        ? PatchValue<List<CookieEntry>>.set(next.cookies)
+        : const PatchValue<List<CookieEntry>>.unchanged();
+    final patch_storage =
+        !zorphyCollectionEquals(previous.storage, next.storage)
+        ? PatchValue<List<StorageEntry>>.set(next.storage)
+        : const PatchValue<List<StorageEntry>>.unchanged();
+    return PortableSessionPatch(
+      id: patch_id,
+      name: patch_name,
+      origin: patch_origin,
+      createdAt: patch_createdAt,
+      updatedAt: patch_updatedAt,
+      cookies: patch_cookies,
+      storage: patch_storage,
+    );
   }
 
   static ZorphyBoundaryResult<PortableSessionPatch> fromWire(
@@ -762,16 +853,31 @@ final class PortableSessionPatch implements ZorphyPatch<PortableSession> {
 class PortableSessionMockData {
   PortableSessionMockData._();
 
-  static PortableSession single({int seed = 0}) {
+  static PortableSession single({int seed = 0, int depth = 0}) {
+    if (depth > 8) {
+      throw UnsupportedError(
+        'PortableSessionMockData cannot seed a cyclic contract graph: the nested chain is deeper than 8 levels',
+      );
+    }
     return PortableSession.fromTrusted(
       id: 'id-${seed}',
       name: 'name-${seed}',
       origin: 'origin-${seed}',
       createdAt: seed % 97 + 299,
       updatedAt: seed % 97 + 334,
-      cookies: [],
-      storage: [],
+      cookies: [?CookieEntryMockData.maybeSingle(seed: seed, depth: depth + 1)],
+      storage: [
+        ?StorageEntryMockData.maybeSingle(seed: seed, depth: depth + 1),
+      ],
     );
+  }
+
+  static PortableSession? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
   }
 
   static List<PortableSession> list({int count = 10}) {
@@ -819,7 +925,6 @@ class PortableSessionWireFixtures {
     return maps;
   }
 }
-
 
 String _boundaryDescribe(Object? value) {
   if (value == null) return 'null';
@@ -889,7 +994,6 @@ List<Object?>? _boundaryList(
   return null;
 }
 
-
 /// Typed lenses over [PortableSession] — one per writable field.
 ///
 /// Compose with `then` to reach a nested value:
@@ -899,7 +1003,7 @@ final class PortableSessionLenses {
 
   ZorphyLens<PortableSession, String> get id =>
       const ZorphyLens<PortableSession, String>(
-        path: '/id',
+        path: PortableSession.idPointer,
         get: _getId,
         set: _setId,
       );
@@ -911,7 +1015,7 @@ final class PortableSessionLenses {
 
   ZorphyLens<PortableSession, String> get name =>
       const ZorphyLens<PortableSession, String>(
-        path: '/name',
+        path: PortableSession.namePointer,
         get: _getName,
         set: _setName,
       );
@@ -923,7 +1027,7 @@ final class PortableSessionLenses {
 
   ZorphyLens<PortableSession, String> get origin =>
       const ZorphyLens<PortableSession, String>(
-        path: '/origin',
+        path: PortableSession.originPointer,
         get: _getOrigin,
         set: _setOrigin,
       );
@@ -935,7 +1039,7 @@ final class PortableSessionLenses {
 
   ZorphyLens<PortableSession, int> get createdAt =>
       const ZorphyLens<PortableSession, int>(
-        path: '/createdAt',
+        path: PortableSession.createdAtPointer,
         get: _getCreatedAt,
         set: _setCreatedAt,
       );
@@ -947,7 +1051,7 @@ final class PortableSessionLenses {
 
   ZorphyLens<PortableSession, int> get updatedAt =>
       const ZorphyLens<PortableSession, int>(
-        path: '/updatedAt',
+        path: PortableSession.updatedAtPointer,
         get: _getUpdatedAt,
         set: _setUpdatedAt,
       );
@@ -959,7 +1063,7 @@ final class PortableSessionLenses {
 
   ZorphyLens<PortableSession, List<CookieEntry>> get cookies =>
       const ZorphyLens<PortableSession, List<CookieEntry>>(
-        path: '/cookies',
+        path: PortableSession.cookiesPointer,
         get: _getCookies,
         set: _setCookies,
       );
@@ -973,7 +1077,7 @@ final class PortableSessionLenses {
 
   ZorphyLens<PortableSession, List<StorageEntry>> get storage =>
       const ZorphyLens<PortableSession, List<StorageEntry>>(
-        path: '/storage',
+        path: PortableSession.storagePointer,
         get: _getStorage,
         set: _setStorage,
       );
@@ -985,7 +1089,6 @@ final class PortableSessionLenses {
     List<StorageEntry> value,
   ) => root.copyWith(storage: value);
 }
-
 
 /// Typed field descriptors over [PortableSession] — one
 /// `ZorphyField` per payload field, inherited fields
@@ -999,7 +1102,7 @@ abstract final class PortableSessionFields {
       ZorphyField<PortableSession, String>(
         name: 'id',
         jsonKey: 'id',
-        pointer: '/id',
+        pointer: PortableSession.idPointer,
         get: _getId,
         set: _setId,
       );
@@ -1008,7 +1111,7 @@ abstract final class PortableSessionFields {
       ZorphyField<PortableSession, String>(
         name: 'name',
         jsonKey: 'name',
-        pointer: '/name',
+        pointer: PortableSession.namePointer,
         get: _getName,
         set: _setName,
       );
@@ -1017,7 +1120,7 @@ abstract final class PortableSessionFields {
       ZorphyField<PortableSession, String>(
         name: 'origin',
         jsonKey: 'origin',
-        pointer: '/origin',
+        pointer: PortableSession.originPointer,
         get: _getOrigin,
         set: _setOrigin,
       );
@@ -1026,7 +1129,7 @@ abstract final class PortableSessionFields {
       ZorphyField<PortableSession, int>(
         name: 'createdAt',
         jsonKey: 'createdAt',
-        pointer: '/createdAt',
+        pointer: PortableSession.createdAtPointer,
         get: _getCreatedAt,
         set: _setCreatedAt,
       );
@@ -1035,7 +1138,7 @@ abstract final class PortableSessionFields {
       ZorphyField<PortableSession, int>(
         name: 'updatedAt',
         jsonKey: 'updatedAt',
-        pointer: '/updatedAt',
+        pointer: PortableSession.updatedAtPointer,
         get: _getUpdatedAt,
         set: _setUpdatedAt,
       );
@@ -1044,7 +1147,7 @@ abstract final class PortableSessionFields {
       ZorphyField<PortableSession, List<CookieEntry>>(
         name: 'cookies',
         jsonKey: 'cookies',
-        pointer: '/cookies',
+        pointer: PortableSession.cookiesPointer,
         get: _getCookies,
         set: _setCookies,
       );
@@ -1053,7 +1156,7 @@ abstract final class PortableSessionFields {
       ZorphyField<PortableSession, List<StorageEntry>>(
         name: 'storage',
         jsonKey: 'storage',
-        pointer: '/storage',
+        pointer: PortableSession.storagePointer,
         get: _getStorage,
         set: _setStorage,
       );
@@ -1109,10 +1212,9 @@ abstract final class PortableSessionFields {
   ) => root.copyWith(storage: value);
 }
 
-
 /// The reflection-free descriptor for [PortableSession] (issue #251).
 final class _PortableSessionDescriptor
-    implements ZorphyEntityDescriptor<PortableSession> {
+    implements ZorphySingleKeyDescriptor<PortableSession> {
   const _PortableSessionDescriptor._();
 
   String get typeName {
@@ -1128,12 +1230,71 @@ final class _PortableSessionDescriptor
     return null;
   }
 
+  List<Field<PortableSession, Object?>> get principalKeyFields {
+    return [
+      Field<PortableSession, Object?>(
+        'id',
+        (entity) => entity.id,
+        (entity, value) => entity.copyWith(id: value as String),
+      ),
+    ];
+  }
+
   Field<PortableSession, Object?> get principalKeyField {
-    return Field<PortableSession, Object?>(
-      'id',
-      (entity) => entity.id,
-      (entity, value) => entity.copyWith(id: value as String),
+    return principalKeyFields.single;
+  }
+
+  Map<String, Object?> encodeKey(PortableSession entity) {
+    return <String, Object?>{'id': entity.id};
+  }
+
+  ZorphyBoundaryResult<void> validateKey(PortableSession entity) {
+    final violations = <FieldViolation>[];
+    if (violations.isEmpty) return const BoundaryOk<void>(null);
+    return BoundaryErr<void>(
+      targetType: 'PortableSession',
+      violations: List<FieldViolation>.unmodifiable(violations),
     );
+  }
+
+  String keyDigest(PortableSession entity) {
+    return _keySegment('id', entity.id);
+  }
+
+  static String _keySegment(String field, Object? value) {
+    final text = value == null ? '' : value.toString();
+    final tag = value == null ? '~' : '=';
+    return '${field.length}:$field^@$tag${text.length}:$text|';
+  }
+
+  Object? keyComponent(PortableSession entity, String field) {
+    switch (field) {
+      case 'id':
+        return entity.id;
+    }
+    return null;
+  }
+
+  ZorphyBoundaryResult<String> decodeKey(Map<String, Object?> key) {
+    final violations = <FieldViolation>[];
+    final c0 = key['id'];
+    if (c0 is! String) {
+      violations.add(
+        FieldViolation(
+          path: PortableSession.idPointer,
+          expected: 'String',
+          actual: c0 == null ? 'null' : c0.runtimeType.toString(),
+          code: c0 == null ? 'missing_principal_key' : 'invalid_principal_key',
+        ),
+      );
+    }
+    if (violations.isNotEmpty) {
+      return BoundaryErr(
+        targetType: 'PortableSession',
+        violations: List<FieldViolation>.unmodifiable(violations),
+      );
+    }
+    return BoundaryOk(c0 as String);
   }
 
   List<Field<PortableSession, Object?>> get fields {
@@ -1177,6 +1338,10 @@ final class _PortableSessionDescriptor
     ];
   }
 
+  List<ZorphyIndex<PortableSession>> get indexes {
+    return const <ZorphyIndex<PortableSession>>[];
+  }
+
   ZorphyPatch<PortableSession> diff(
     PortableSession previous,
     PortableSession next,
@@ -1195,8 +1360,11 @@ final class _PortableSessionDescriptor
     return entity.toWire();
   }
 
-  ZorphyBoundaryResult<PortableSession> fromWire(Map<String, Object?> raw) {
-    return PortableSession.fromWire(raw);
+  ZorphyBoundaryResult<PortableSession> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return PortableSession.fromWire(raw, mode: mode);
   }
 
   Object principalKeyOf(PortableSession entity) {
