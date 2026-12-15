@@ -3,7 +3,8 @@ part of 'storage_entry.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-final class StorageEntry implements ZorphyValueBase {
+final class StorageEntry
+    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
   const StorageEntry.fromTrusted({
     required this.key,
     required this.value,

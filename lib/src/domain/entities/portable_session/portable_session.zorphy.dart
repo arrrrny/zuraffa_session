@@ -3,7 +3,8 @@ part of 'portable_session.dart';
 
 // ignore_for_file: UNNECESSARY_CAST
 // ignore_for_file: type=lint
-final class PortableSession implements ZorphyEntityBase<String> {
+final class PortableSession
+    implements ZorphyEntityBase<String>, ZorphyBoundedWireEncodable {
   PortableSession.fromTrusted({
     required this.id,
     required this.name,
@@ -635,11 +636,11 @@ final class PortableSessionPatch implements ZorphyPatch<PortableSession> {
     if (this.updatedAt.isSet) wire['updatedAt'] = this.updatedAt.valueOrNull;
     if (this.cookies.isSet)
       wire['cookies'] = this.cookies.valueOrNull
-          ?.map((element) => element)
+          ?.map((element) => element.toWire())
           .toList();
     if (this.storage.isSet)
       wire['storage'] = this.storage.valueOrNull
-          ?.map((element) => element)
+          ?.map((element) => element.toWire())
           .toList();
     return wire;
   }
@@ -796,8 +797,24 @@ final class PortableSessionPatch implements ZorphyPatch<PortableSession> {
           rawValue,
           '$prefix/cookies',
           violations,
-          (element, elementPath, violations) =>
-              ZorphyPatchWire.as<CookieEntry>(element, elementPath, violations),
+          (element, elementPath, violations) => (() {
+            final map = ZorphyPatchWire.asObject(
+              element,
+              elementPath,
+              violations,
+            );
+            return map == null
+                ? null
+                : CookieEntry.fromWire(map).fold<CookieEntry?>(
+                    (decoded) => decoded,
+                    (error) {
+                      violations.addAll(
+                        ZorphyPatchWire.prefix(error.violations, elementPath),
+                      );
+                      return null;
+                    },
+                  );
+          })(),
         );
         return cookiesDecoded == null
             ? null
@@ -816,12 +833,24 @@ final class PortableSessionPatch implements ZorphyPatch<PortableSession> {
           rawValue,
           '$prefix/storage',
           violations,
-          (element, elementPath, violations) =>
-              ZorphyPatchWire.as<StorageEntry>(
-                element,
-                elementPath,
-                violations,
-              ),
+          (element, elementPath, violations) => (() {
+            final map = ZorphyPatchWire.asObject(
+              element,
+              elementPath,
+              violations,
+            );
+            return map == null
+                ? null
+                : StorageEntry.fromWire(map).fold<StorageEntry?>(
+                    (decoded) => decoded,
+                    (error) {
+                      violations.addAll(
+                        ZorphyPatchWire.prefix(error.violations, elementPath),
+                      );
+                      return null;
+                    },
+                  );
+          })(),
         );
         return storageDecoded == null
             ? null
