@@ -26,12 +26,17 @@ class FileSessionStore implements SessionPort {
   /// Root directory holding the `sessions/` subdirectory.
   final Directory storeDir;
 
-  /// Errors encountered by the most recent [load]/[list] call (cleared at
-  /// its start), so operators can report skipped sessions while the API
-  /// itself never fails on corrupt data.
-  final List<String> lastReadErrors = [];
+  /// Reports every session entry [load]/[list] skipped as corrupt or
+  /// unreadable, so an operator can surface them while the API itself never
+  /// fails on corrupt data.
+  ///
+  /// The store holds no error state of its own: the sink belongs to the
+  /// caller, so concurrent reads never race over one mutable list.
+  final void Function(String message)? onReadError;
 
-  FileSessionStore(this.storeDir);
+  FileSessionStore(this.storeDir, {this.onReadError});
+
+  void _reportReadError(String message) => onReadError?.call(message);
 
   Directory get sessionsDirectory => Directory('${storeDir.path}/sessions');
 
@@ -66,7 +71,6 @@ class FileSessionStore implements SessionPort {
     String id,
     ZfaContext context,
   ) => sessionGuard<PortableSession?>(context, () async {
-    lastReadErrors.clear();
     final file = _fileFor(id);
     final bool exists;
     try {
@@ -81,56 +85,53 @@ class FileSessionStore implements SessionPort {
     try {
       return _decode(await file.readAsString());
     } on SessionFileException catch (error) {
-      lastReadErrors.add(error.message);
+      _reportReadError(error.message);
       return null;
     } on FormatException {
-      lastReadErrors.add('Session "$id" is corrupt and was skipped.');
+      _reportReadError('Session "$id" is corrupt and was skipped.');
       return null;
     } on FileSystemException {
-      lastReadErrors.add('Session "$id" could not be read.');
+      _reportReadError('Session "$id" could not be read.');
       return null;
     }
   });
 
   @override
-  Future<Result<List<PortableSession>, AppFailure>> list(ZfaContext context) =>
-      sessionGuard(context, () async {
-        lastReadErrors.clear();
-        final sessions = <PortableSession>[];
+  Future<Result<List<PortableSession>, AppFailure>> list(
+    ZfaContext context,
+  ) => sessionGuard(context, () async {
+    final sessions = <PortableSession>[];
+    try {
+      if (!await sessionsDirectory.exists()) {
+        return const <PortableSession>[];
+      }
+      await for (final entity in sessionsDirectory.list()) {
+        if (entity is! File) continue;
+        final path = entity.path;
+        // The atomic-write temp files are ignored everywhere.
+        if (path.endsWith('.tmp')) continue;
+        if (!path.endsWith('.json')) continue;
         try {
-          if (!await sessionsDirectory.exists())
-            return const <PortableSession>[];
-          await for (final entity in sessionsDirectory.list()) {
-            if (entity is! File) continue;
-            final path = entity.path;
-            // The atomic-write temp files are ignored everywhere.
-            if (path.endsWith('.tmp')) continue;
-            if (!path.endsWith('.json')) continue;
-            try {
-              sessions.add(_decode(await File(path).readAsString()));
-            } on SessionFileException {
-              // Corrupt session: record and skip — the other sessions stay
-              // intact and loadable (FR-009 / SC-005).
-              lastReadErrors.add(
-                'Session file "$path" is corrupt and was skipped.',
-              );
-            } on FormatException {
-              lastReadErrors.add(
-                'Session file "$path" is corrupt and was skipped.',
-              );
-            } on FileSystemException {
-              lastReadErrors.add('Session file "$path" could not be read.');
-            }
-          }
+          sessions.add(_decode(await File(path).readAsString()));
+        } on SessionFileException {
+          // Corrupt session: record and skip — the other sessions stay
+          // intact and loadable (FR-009 / SC-005).
+          _reportReadError('Session file "$path" is corrupt and was skipped.');
+        } on FormatException {
+          _reportReadError('Session file "$path" is corrupt and was skipped.');
         } on FileSystemException {
-          throw AppFailure.storage(
-            message: 'The sessions directory could not be read.',
-            code: 'session.list',
-          );
+          _reportReadError('Session file "$path" could not be read.');
         }
-        sessions.sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
-        return sessions;
-      });
+      }
+    } on FileSystemException {
+      throw AppFailure.storage(
+        message: 'The sessions directory could not be read.',
+        code: 'session.list',
+      );
+    }
+    sessions.sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
+    return sessions;
+  });
 
   @override
   Future<Result<bool, AppFailure>> delete(String id, ZfaContext context) =>

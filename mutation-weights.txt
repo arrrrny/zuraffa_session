@@ -1,0 +1,30 @@
+# Mutant-mass weights for zmutation_gate
+# <repo-relative path> <mutant count>
+lib/src/data/session/file_session_store.dart 27
+lib/src/data/transport/session_artifact_codec.dart 12
+lib/src/di/session/session_module.dart 7
+lib/src/di/session/session_scope.dart 1
+lib/src/domain/entities/cookie_entry/cookie_entry.dart 0
+lib/src/domain/entities/portable_session/portable_session.dart 0
+lib/src/domain/entities/portable_session_artifact/portable_session_artifact.dart 19
+lib/src/domain/entities/storage_entry/storage_entry.dart 0
+lib/src/domain/session/session_manager.dart 4
+lib/src/domain/session/session_port.dart 5
+lib/src/domain/usecases/transport/export_session_usecase.dart 3
+lib/src/domain/usecases/transport/import_session_usecase.dart 15
+lib/src/domain/validation/session_validator.dart 68
+lib/src/session_guard.dart 0
+lib/src/v8/in_memory_session_store.dart 5
+lib/src/v8/mock_session_backend.dart 7
+lib/src/v8/secure_session_file_store.dart 14
+lib/src/v8/secure_storage_port.dart 12
+lib/src/v8/session_adapters.dart 9
+lib/src/v8/session_failure.dart 1
+lib/src/v8/session_material.dart 4
+lib/src/v8/session_metadata.dart 6
+lib/src/v8/session_service.dart 8
+lib/src/v8/session_snapshot.dart 4
+lib/src/v8/session_store_port.dart 5
+lib/src/v8/session_telemetry.dart 0
+lib/src/v8/zikzak_session_migrator.dart 56
+lib/zuraffa_session.dart 0

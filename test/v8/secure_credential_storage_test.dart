@@ -1,0 +1,106 @@
+import 'package:test/test.dart';
+import 'package:zuraffa_core/runtime.dart';
+import 'package:zuraffa_session/zuraffa_session.dart';
+
+import '../support/session_test_x.dart';
+
+/// The bridge half of AC2: the session at-rest seam backed by zuraffa_core's
+/// async [SecureCredentialService] (zuraffa_core#346) round-trips maps as
+/// encoded secrets and propagates the credential store's typed failures.
+void main() {
+  test(
+    'write/read/remove round-trip a map through the credential store',
+    () async {
+      final credentials = _FakeCredentialService();
+      final storage = SecureCredentialStorage(credentials);
+
+      final written = await storage.write('session:s1', {
+        'id': 's1',
+        'cookies': [
+          {'name': 'sid', 'value': 'abc'},
+        ],
+      });
+      expect(written.isOk, isTrue, reason: '${written.errorOrNull}');
+      expect(credentials.values['session:s1'], isA<String>());
+
+      final read = (await storage.read('session:s1')).ok;
+      expect(read, isNotNull);
+      expect(read!['id'], 's1');
+      expect(read['cookies'], [
+        {'name': 'sid', 'value': 'abc'},
+      ]);
+
+      expect((await storage.remove('session:s1')).ok, isTrue);
+      expect((await storage.read('session:s1')).ok, isNull);
+      expect((await storage.remove('session:s1')).ok, isFalse);
+    },
+  );
+
+  test('a refused credential read/write surfaces as the same Err', () async {
+    final credentials = _FakeCredentialService(fail: true);
+    final storage = SecureCredentialStorage(credentials);
+    final failure = AppFailure.storage(message: 'keychain refused', code: 'kc');
+
+    expect(
+      (await storage.write('k', {'a': 1})).errorOrNull?.message,
+      failure.message,
+    );
+    expect((await storage.read('k')).errorOrNull?.message, failure.message);
+    expect((await storage.remove('k')).errorOrNull?.message, failure.message);
+  });
+
+  test('a corrupt stored payload is a typed Err, never a throw', () async {
+    final credentials = _FakeCredentialService();
+    credentials.values['k'] = 'not json';
+    final storage = SecureCredentialStorage(credentials);
+    final read = await storage.read('k');
+    expect(read.isErr, isTrue);
+  });
+
+  test('a non-encodable map is a typed Err, never a throw', () async {
+    final storage = SecureCredentialStorage(_FakeCredentialService());
+    final written = await storage.write('k', {'when': DateTime(2026)});
+    expect(written.isErr, isTrue, reason: 'write keeps the Result contract');
+    expect(written.errorOrNull?.code, 'session.backend');
+  });
+
+  test('the in-memory port reports whether remove changed anything', () async {
+    final storage = InMemorySecureStorage();
+    await storage.write('k', {'a': 1});
+    expect((await storage.remove('k')).ok, isTrue);
+    expect(
+      (await storage.remove('k')).ok,
+      isFalse,
+      reason: 'removing an absent key is false, not an error',
+    );
+  });
+}
+
+final class _FakeCredentialService implements SecureCredentialService {
+  _FakeCredentialService({this.fail = false});
+
+  final bool fail;
+  final Map<String, String> values = {};
+
+  AppFailure get _failure =>
+      AppFailure.storage(message: 'keychain refused', code: 'kc');
+
+  @override
+  Future<Result<String?, AppFailure>> read(String key) async => fail
+      ? Err<String?, AppFailure>(_failure)
+      : Ok<String?, AppFailure>(values[key]);
+
+  @override
+  Future<Result<void, AppFailure>> write(String key, String secret) async {
+    if (fail) return Err<void, AppFailure>(_failure);
+    values[key] = secret;
+    return const Ok<void, AppFailure>(null);
+  }
+
+  @override
+  Future<Result<void, AppFailure>> delete(String key) async {
+    if (fail) return Err<void, AppFailure>(_failure);
+    values.remove(key);
+    return const Ok<void, AppFailure>(null);
+  }
+}

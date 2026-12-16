@@ -1,0 +1,30 @@
+# Strict static analysis for the session package: the ports are typed
+# boundaries, so an implicit `dynamic` or an unchecked cast is a contract hole,
+# not a style preference.
+include: package:lints/recommended.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    dead_code: error
+    unused_import: error
+    unused_local_variable: error
+  exclude:
+    - build/**
+    - .dart_tool/**
+    # Generated parts are checked by the `golden` CI job (fresh zorphy
+    # output), never by lint rules aimed at hand-written code.
+    - '**/*.zorphy.dart'
+
+linter:
+  rules:
+    - avoid_print
+    - cancel_subscriptions
+    - close_sinks
+    - prefer_final_locals
+    - prefer_single_quotes
+    - unawaited_futures
+    - unnecessary_this

@@ -10,7 +10,7 @@ final ZfaContext testContext = ZfaContext.root();
 extension ResultTestX<T> on Result<T, AppFailure> {
   T get ok {
     if (this case Ok<T, AppFailure>(:final value)) return value;
-    throw StateError('expected Ok, got ${errorOrNull}');
+    throw StateError('expected Ok, got $errorOrNull');
   }
 }
 

@@ -21,11 +21,12 @@ void main() {
         final saved = await secure.save(_snapshot('s1'), ZfaContext.root());
         expect(saved.isOk, isTrue, reason: '${saved.errorOrNull}');
 
-        final port = FileSessionStore(root);
+        final readErrors = <String>[];
+        final port = FileSessionStore(root, onReadError: readErrors.add);
         final listed = await port.list(ZfaContext.root());
         expect(listed.ok, isEmpty);
         expect(
-          port.lastReadErrors,
+          readErrors,
           isEmpty,
           reason: 'the secure mirror is not a corrupt session file',
         );

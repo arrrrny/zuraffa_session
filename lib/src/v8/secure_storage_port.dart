@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:zuraffa_core/runtime.dart';
 
 /// The at-rest encryption seam for sensitive session material (SES-V8-000).
@@ -22,6 +24,15 @@ abstract class SecureStoragePort {
 
   /// Removes [key]; returns whether a value was removed.
   Future<Result<bool, AppFailure>> remove(String key);
+
+  /// Flushes pending writes and releases backend resources.
+  ///
+  /// [SessionModule.stop] awaits this exactly once, so a backend that batches
+  /// writes (or holds a database handle) drains before the scope is dropped.
+  /// The default has nothing to release and answers `Ok`; a persistent
+  /// implementation overrides it.
+  Future<Result<void, AppFailure>> close() async =>
+      const Ok<void, AppFailure>(null);
 }
 
 /// Volatile [SecureStoragePort] for tests and the deterministic mock backend.
@@ -51,4 +62,85 @@ class InMemorySecureStorage implements SecureStoragePort {
   @override
   Future<Result<bool, AppFailure>> remove(String key) async =>
       Ok<bool, AppFailure>(_values.remove(key) != null);
+
+  @override
+  Future<Result<void, AppFailure>> close() async =>
+      const Ok<void, AppFailure>(null);
+}
+
+/// Bridges the session at-rest seam onto zuraffa_core's asynchronous
+/// [SecureCredentialService] (zuraffa_core#346).
+///
+/// The credential service stores opaque strings under a key, so a session map
+/// is encoded as one JSON document on [write] and decoded on [read]. Every
+/// failure keeps its typed [AppFailure] from the credential boundary; a stored
+/// payload that is not a JSON object is reported as [AppFailure.storage]
+/// instead of being thrown.
+final class SecureCredentialStorage implements SecureStoragePort {
+  SecureCredentialStorage(this.credentials);
+
+  /// The platform-backed credential store this seam delegates to.
+  final SecureCredentialService credentials;
+
+  static AppFailure _corrupt(String key) => AppFailure.storage(
+    message: 'The stored session envelope for "$key" is corrupt.',
+    code: 'session.backend',
+  );
+
+  @override
+  Future<Result<void, AppFailure>> write(
+    String key,
+    Map<String, dynamic> value,
+  ) async {
+    final String encoded;
+    try {
+      encoded = jsonEncode(value);
+    } on JsonUnsupportedObjectError {
+      return Err<void, AppFailure>(
+        AppFailure.storage(
+          message: 'The session envelope for "$key" is not encodable.',
+          code: 'session.backend',
+        ),
+      );
+    }
+    return credentials.write(key, encoded);
+  }
+
+  @override
+  Future<Result<Map<String, dynamic>?, AppFailure>> read(String key) async {
+    final stored = await credentials.read(key);
+    if (stored.isErr) {
+      return Err<Map<String, dynamic>?, AppFailure>(stored.errorOrNull!);
+    }
+    final raw = stored.valueOrNull;
+    if (raw == null) {
+      return const Ok<Map<String, dynamic>?, AppFailure>(null);
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return Err<Map<String, dynamic>?, AppFailure>(_corrupt(key));
+      }
+      return Ok<Map<String, dynamic>?, AppFailure>(decoded);
+    } on FormatException {
+      return Err<Map<String, dynamic>?, AppFailure>(_corrupt(key));
+    }
+  }
+
+  @override
+  Future<Result<bool, AppFailure>> remove(String key) async {
+    // The credential delete is a no-op success on an absent key, so the
+    // "was anything removed" answer needs the read first.
+    final stored = await credentials.read(key);
+    if (stored.isErr) return Err<bool, AppFailure>(stored.errorOrNull!);
+    if (stored.valueOrNull == null) return const Ok<bool, AppFailure>(false);
+    final deleted = await credentials.delete(key);
+    if (deleted.isErr) return Err<bool, AppFailure>(deleted.errorOrNull!);
+    return const Ok<bool, AppFailure>(true);
+  }
+
+  /// [SecureCredentialService] owns no closeable handle; nothing to release.
+  @override
+  Future<Result<void, AppFailure>> close() async =>
+      const Ok<void, AppFailure>(null);
 }
