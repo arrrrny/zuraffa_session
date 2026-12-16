@@ -12,12 +12,14 @@ import 'support/session_test_x.dart';
 void main() {
   late Directory tempDir;
   late Directory storeDir;
+  late List<String> readErrors;
   late FileSessionStore store;
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('zuraffa_session_');
     storeDir = Directory('${tempDir.path}/store');
-    store = FileSessionStore(storeDir);
+    readErrors = <String>[];
+    store = FileSessionStore(storeDir, onReadError: readErrors.add);
   });
 
   tearDown(() async {
@@ -193,8 +195,8 @@ void main() {
         unorderedEquals(['good-1', 'good-2']),
         reason: 'corrupt session is skipped',
       );
-      expect(store.lastReadErrors, hasLength(1));
-      expect(store.lastReadErrors.single, contains('bad'));
+      expect(readErrors, hasLength(1));
+      expect(readErrors.single, contains('bad'));
 
       expect(await store.loadOk('good-1'), isNotNull);
       expect(await store.loadOk('good-2'), isNotNull);
@@ -217,12 +219,87 @@ void main() {
         final listed = await store.listOk();
         expect(listed.map((s) => s.id), ['done']);
         expect(
-          store.lastReadErrors,
+          readErrors,
           isEmpty,
           reason: 'tmp files are ignored, not reported as corruption',
         );
       },
     );
+
+    test('load reports a corrupt wire payload through onReadError', () async {
+      // Valid JSON with an id, but the body cannot be decoded as a session:
+      // _decode throws SessionFileException and load reports it.
+      await Directory('${storeDir.path}/sessions').create(recursive: true);
+      await File(
+        '${storeDir.path}/sessions/bad-wire.json',
+      ).writeAsString('{"id":"bad-wire"}');
+
+      expect(await store.loadOk('bad-wire'), isNull);
+      expect(readErrors, hasLength(1));
+      expect(readErrors.single, contains('corrupt'));
+    });
+
+    test('load reports malformed JSON through onReadError', () async {
+      await Directory('${storeDir.path}/sessions').create(recursive: true);
+      await File(
+        '${storeDir.path}/sessions/bad-json.json',
+      ).writeAsString('{ not json');
+
+      expect(await store.loadOk('bad-json'), isNull);
+      expect(readErrors, hasLength(1));
+      expect(readErrors.single, contains('corrupt'));
+    });
+
+    test(
+      'an unreadable file is reported by load and list, never thrown',
+      () async {
+        await store.saveOk(sessionFor('locked', 'Locked', 'https://l.test'));
+        final file = File('${storeDir.path}/sessions/locked.json');
+        await Process.run('chmod', ['000', file.path]);
+
+        try {
+          // Root reads through chmod 000; the mutant is only killable as
+          // an unprivileged user (CI runners are).
+          if (await _canRead(file)) return;
+
+          expect(await store.loadOk('locked'), isNull);
+          expect(readErrors, hasLength(1));
+          expect(readErrors.single, contains('could not be read'));
+
+          readErrors.clear();
+          expect(await store.listOk(), isEmpty);
+          expect(readErrors, hasLength(1));
+          expect(readErrors.single, contains('could not be read'));
+        } finally {
+          await Process.run('chmod', ['600', file.path]);
+        }
+      },
+      skip: Platform.environment['USER'] == 'root'
+          ? 'root reads chmod 000 files'
+          : false,
+    );
+
+    test('list is ordered by updatedAt, oldest first', () async {
+      // Ten distinct updatedAt values in an order unrelated to the ids, so
+      // the assertion does not depend on filesystem readdir order.
+      const stamps = [700, 100, 900, 300, 500, 200, 800, 400, 1000, 600];
+      for (var i = 0; i < stamps.length; i++) {
+        final saved = sessionFor('s$i', 'S$i', 'https://s$i.test');
+        await store.saveOk(saved.copyWith.call(updatedAt: stamps[i]));
+      }
+
+      final listed = await store.listOk();
+      expect(listed, hasLength(stamps.length));
+      for (var i = 1; i < listed.length; i++) {
+        expect(
+          listed[i - 1].updatedAt,
+          lessThanOrEqualTo(listed[i].updatedAt),
+          reason: 'list() returns sessions sorted by updatedAt',
+        );
+      }
+      expect(listed.first.updatedAt, 100);
+      expect(listed.last.updatedAt, 1000);
+    });
 
     test('a session file missing its id is treated as corrupt', () async {
       await store.saveOk(sessionFor('ok', 'OK', 'https://ok.test'));
@@ -232,7 +309,7 @@ void main() {
 
       final listed = await store.listOk();
       expect(listed.map((s) => s.id), ['ok']);
-      expect(store.lastReadErrors, hasLength(1));
+      expect(readErrors, hasLength(1));
     });
   });
 
@@ -255,7 +332,7 @@ void main() {
 
   group('CRUD through the port (SC-004)', () {
     test('save/load/list/delete with no file internals in the test', () async {
-      SessionPort port = store;
+      final SessionPort port = store;
 
       await port.saveOk(sessionFor('p1', 'Port One', 'https://port.test'));
       await port.saveOk(sessionFor('p2', 'Port Two', 'https://port2.test'));
@@ -278,4 +355,14 @@ void main() {
       expect((await store.loadOk('dup'))!.name, 'Second');
     });
   });
+}
+
+/// Whether the current user can still read [file] despite its mode.
+Future<bool> _canRead(File file) async {
+  try {
+    await file.readAsString();
+    return true;
+  } on FileSystemException {
+    return false;
+  }
 }

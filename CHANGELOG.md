@@ -1,3 +1,7 @@
+## 8.0.0-dev.3 - 2026-12-16
+
+8.0.0-dev.3: regenerated the Zorphy entities against zorphy 3.9.x, dropped the unused json_annotation dependency, refreshed the lockfile and rewrote example/README.md for the v8 API (closes #9's stale-state findings). `SessionModule.stop()` now flushes and closes the injected `SecureStoragePort`; `FileSessionStore` reports skipped corrupt entries through a caller-owned callback instead of mutable shared state; `SecureCredentialStorage` bridges the at-rest seam onto zuraffa_core's `SecureCredentialService`. Added strict `analysis_options.yaml`, the `api.txt` golden, the shared `zuraffa_mutation_gate` scope, and hardened CI.
+
 ## 8.0.0-dev.2 - 2026-12-04
 
 8.0.0-dev.2: carries the closed-upstream fix #2 (secure session ports for scraper and browser adapters, PR #3) so locked consumers can proceed. Zuraffa constraint moved to ^8.0.0-dev.2.

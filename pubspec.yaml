@@ -1,6 +1,6 @@
 name: zuraffa_session
 description: Secure, persistent session management for the Zuraffa ecosystem with encrypted local storage and auth-ready lifecycle hooks.
-version: 8.0.0-dev.2
+version: 8.0.0-dev.3
 homepage: https://zuraffa.com
 
 environment:
@@ -8,17 +8,19 @@ environment:
 
 dependencies:
   crypto: ^3.0.7
-  json_annotation: ^4.12.0
-  zorphy_annotation: ^3.8.0
-  zuraffa_core: ^8.0.0-dev.36
+  zorphy_annotation: ^3.9.1
+  zuraffa_core: ^8.0.0-dev.41
 
 dev_dependencies:
+  api_summary: ^1.3.1
   build_runner: ^2.16.2
   lints: ^6.1.0
   mocktail: ^1.0.5
+  mutation_test: ^1.8.1
   source_gen: ^4.3.1
   test: ^1.33.0
-  zorphy: ^3.8.0
+  zorphy: ^3.9.1
+  zuraffa_mutation_gate: ^0.11.1
 
 repository: https://github.com/arrrrny/zuraffa_session
 issue_tracker: https://github.com/arrrrny/zuraffa_session/issues

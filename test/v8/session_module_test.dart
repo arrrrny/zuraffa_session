@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 import 'package:zuraffa_core/durable.dart';
+import 'package:zuraffa_core/runtime.dart' show AppFailure, Ok, Result;
 import 'package:zuraffa_session/zuraffa_session.dart';
 
 import '../support/session_test_x.dart';
@@ -88,4 +89,31 @@ void main() {
     await module.stop();
     expect(module.scope, isNull);
   });
+
+  test(
+    'stop flushes/closes the injected secure storage exactly once',
+    () async {
+      final secrets = _CountingStorage();
+      final module = SessionModule(storeDir: tempDir, secrets: secrets);
+      await module.start(testContext);
+
+      await module.stop();
+      expect(secrets.closes, 1, reason: 'stop releases the at-rest seam');
+      expect(module.scope, isNull);
+
+      await module.stop();
+      expect(secrets.closes, 1, reason: 'idempotent stop never closes twice');
+    },
+  );
+}
+
+/// Counts [SecureStoragePort.close] calls so teardown is observable.
+final class _CountingStorage extends InMemorySecureStorage {
+  int closes = 0;
+
+  @override
+  Future<Result<void, AppFailure>> close() async {
+    closes++;
+    return const Ok<void, AppFailure>(null);
+  }
 }

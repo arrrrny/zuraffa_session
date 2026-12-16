@@ -9,12 +9,14 @@ import 'support/session_test_x.dart';
 void main() {
   late Directory tempDir;
   late Directory storeDir;
+  late List<String> readErrors;
   late FileSessionStore store;
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('zuraffa_session_ver_');
     storeDir = Directory('${tempDir.path}/store');
-    store = FileSessionStore(storeDir);
+    readErrors = <String>[];
+    store = FileSessionStore(storeDir, onReadError: readErrors.add);
   });
 
   tearDown(() async {
@@ -71,15 +73,15 @@ void main() {
           'origin': 'https://e.test',
           'createdAt': 1,
           'updatedAt': 2,
-          'cookies': [],
-          'storage': [],
+          'cookies': <Object?>[],
+          'storage': <Object?>[],
         }),
       );
 
       final listed = await store.listOk();
       expect(listed.map((s) => s.id), ['good']);
-      expect(store.lastReadErrors, hasLength(1));
-      expect(store.lastReadErrors.single, contains('skipped'));
+      expect(readErrors, hasLength(1));
+      expect(readErrors.single, contains('skipped'));
       expect(await store.loadOk('old'), isNull);
     });
   });

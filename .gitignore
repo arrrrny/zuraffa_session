@@ -19,3 +19,6 @@ build.yaml
 
 # Test coverage output
 coverage/
+
+# Mutation gate run output
+mutation-out/

@@ -73,11 +73,16 @@ final class SessionModule extends ZfaModule {
     return const Ok<void, AppFailure>(null);
   }
 
-  /// Closes the scope. Idempotent and safe after a partial [start]: it never
-  /// throws and releases what it holds at most once.
+  /// Closes the scope and flushes/closes the injected [secrets] seam.
+  /// Idempotent and safe after a partial [start]: it never throws and releases
+  /// what it holds at most once.
   @override
   Future<void> stop() async {
+    if (_scope == null) return;
     _scope = null;
+    // The at-rest seam is the only resource the scope holds open; release it
+    // exactly once so a batching backend drains its pending writes.
+    await secrets.close();
   }
 
   /// The services built by [start], or `null` before it runs / after [stop].

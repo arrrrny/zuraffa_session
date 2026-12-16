@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  mutation-scope.xml - the 100% mutation gate's sweep config.
+
+  Scope is the hand-written half of `lib/`: generated `*.zorphy.dart` parts are
+  excluded (a survivor there is a generator defect; the contract behavior is
+  covered by the suite beside them). Every hand-written source belongs here -
+  the gate fails closed when a lib change has no 100% report for this scope.
+
+  Run from the package root:
+
+    dart run zuraffa_mutation_gate:zmutation_gate --run
+-->
+<mutations version="1.2">
+  <files>
+    <file>lib/src/data/session/file_session_store.dart</file>
+    <file>lib/src/data/transport/session_artifact_codec.dart</file>
+    <file>lib/src/di/session/session_module.dart</file>
+    <file>lib/src/di/session/session_scope.dart</file>
+    <file>lib/src/domain/entities/cookie_entry/cookie_entry.dart</file>
+    <file>lib/src/domain/entities/portable_session/portable_session.dart</file>
+    <file>lib/src/domain/entities/portable_session_artifact/portable_session_artifact.dart</file>
+    <file>lib/src/domain/entities/storage_entry/storage_entry.dart</file>
+    <file>lib/src/domain/session/session_manager.dart</file>
+    <file>lib/src/domain/session/session_port.dart</file>
+    <file>lib/src/domain/usecases/transport/export_session_usecase.dart</file>
+    <file>lib/src/domain/usecases/transport/import_session_usecase.dart</file>
+    <file>lib/src/domain/validation/session_validator.dart</file>
+    <file>lib/src/session_guard.dart</file>
+    <file>lib/src/v8/in_memory_session_store.dart</file>
+    <file>lib/src/v8/mock_session_backend.dart</file>
+    <file>lib/src/v8/secure_session_file_store.dart</file>
+    <file>lib/src/v8/secure_storage_port.dart</file>
+    <file>lib/src/v8/session_adapters.dart</file>
+    <file>lib/src/v8/session_failure.dart</file>
+    <file>lib/src/v8/session_material.dart</file>
+    <file>lib/src/v8/session_metadata.dart</file>
+    <file>lib/src/v8/session_service.dart</file>
+    <file>lib/src/v8/session_snapshot.dart</file>
+    <file>lib/src/v8/session_store_port.dart</file>
+    <file>lib/src/v8/session_telemetry.dart</file>
+    <file>lib/src/v8/zikzak_session_migrator.dart</file>
+    <file>lib/zuraffa_session.dart</file>
+  </files>
+  <commands>
+    <command group="test" expected-return="0" working-directory="." timeout="300">dart test -j 2</command>
+  </commands>
+</mutations>
