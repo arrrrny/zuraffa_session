@@ -91,7 +91,20 @@ final class SecureCredentialStorage implements SecureStoragePort {
   Future<Result<void, AppFailure>> write(
     String key,
     Map<String, dynamic> value,
-  ) => credentials.write(key, jsonEncode(value));
+  ) async {
+    final String encoded;
+    try {
+      encoded = jsonEncode(value);
+    } on JsonUnsupportedObjectError {
+      return Err<void, AppFailure>(
+        AppFailure.storage(
+          message: 'The session envelope for "$key" is not encodable.',
+          code: 'session.backend',
+        ),
+      );
+    }
+    return credentials.write(key, encoded);
+  }
 
   @override
   Future<Result<Map<String, dynamic>?, AppFailure>> read(String key) async {

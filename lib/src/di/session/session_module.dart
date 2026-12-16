@@ -39,6 +39,16 @@ final class SessionModule extends ZfaModule {
   final SecureStoragePort secrets;
 
   SessionScope? _scope;
+  bool _stopped = false;
+  AppFailure? _lastStopError;
+
+  /// The close failure the last [stop] could not return, or `null` when the
+  /// at-rest seam drained cleanly.
+  ///
+  /// [stop]'s signature is `void`, so a backend that fails while flushing its
+  /// pending writes would otherwise be lost silently; this is where it stays
+  /// observable.
+  AppFailure? get lastStopError => _lastStopError;
 
   @override
   String get id => 'zuraffa_session';
@@ -55,6 +65,14 @@ final class SessionModule extends ZfaModule {
   /// Idempotent: a started module returns `Ok` without rebuilding its scope.
   @override
   Future<Result<void, AppFailure>> start(ZfaContext context) async {
+    if (_stopped) {
+      return Err<void, AppFailure>(
+        AppFailure.storage(
+          message: 'The session module was stopped and cannot restart.',
+          code: 'session.start',
+        ),
+      );
+    }
     if (_scope != null) return const Ok<void, AppFailure>(null);
     try {
       context.throwIfCancelled();
@@ -80,9 +98,13 @@ final class SessionModule extends ZfaModule {
   Future<void> stop() async {
     if (_scope == null) return;
     _scope = null;
+    _stopped = true;
     // The at-rest seam is the only resource the scope holds open; release it
-    // exactly once so a batching backend drains its pending writes.
-    await secrets.close();
+    // exactly once so a batching backend drains its pending writes. The port
+    // has no open(), so this teardown is terminal: start() refuses to rebuild
+    // a scope over a closed backend.
+    final closed = await secrets.close();
+    _lastStopError = closed.errorOrNull;
   }
 
   /// The services built by [start], or `null` before it runs / after [stop].

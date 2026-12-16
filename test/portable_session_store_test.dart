@@ -260,7 +260,10 @@ void main() {
         try {
           // Root reads through chmod 000; the mutant is only killable as
           // an unprivileged user (CI runners are).
-          if (await _canRead(file)) return;
+          if (await _canRead(file)) {
+            markTestSkipped('the file stayed readable after chmod 000');
+            return;
+          }
 
           expect(await store.loadOk('locked'), isNull);
           expect(readErrors, hasLength(1));

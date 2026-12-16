@@ -308,6 +308,7 @@ package:zuraffa_session/zuraffa_session.dart:
   SessionModule (class extends ZfaModule, final):
     new (constructor: SessionModule Function({required SecureStoragePort secrets, required Directory storeDir}))
     id (getter: String)
+    lastStopError (getter: AppFailure?)
     scope (getter: SessionScope?)
     secrets (getter: SecureStoragePort)
     storeDir (getter: Directory)

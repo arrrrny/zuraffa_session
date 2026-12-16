@@ -57,6 +57,13 @@ void main() {
     expect(read.isErr, isTrue);
   });
 
+  test('a non-encodable map is a typed Err, never a throw', () async {
+    final storage = SecureCredentialStorage(_FakeCredentialService());
+    final written = await storage.write('k', {'when': DateTime(2026)});
+    expect(written.isErr, isTrue, reason: 'write keeps the Result contract');
+    expect(written.errorOrNull?.code, 'session.backend');
+  });
+
   test('the in-memory port reports whether remove changed anything', () async {
     final storage = InMemorySecureStorage();
     await storage.write('k', {'a': 1});
