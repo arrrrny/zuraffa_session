@@ -150,7 +150,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.full_mutation }}" = "true" ]; then
-            ./scripts/mutation_gate.sh --run
+            ./scripts/mutation_gate.sh --run mutation-scope.xml
             exit 0
           fi
           mkdir -p mutation-out
@@ -161,7 +161,7 @@ jobs:
             echo "the diff touches no scoped file - nothing to sweep"
             exit 0
           fi
-          ./scripts/mutation_gate.sh --config mutation-out/changed-scope.xml --run
+          ./scripts/mutation_gate.sh --run mutation-out/changed-scope.xml
       - name: Upload mutation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
