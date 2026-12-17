@@ -1,6 +1,6 @@
 name: zuraffa_session
 description: Secure, persistent session management for the Zuraffa ecosystem with encrypted local storage and auth-ready lifecycle hooks.
-version: 8.0.0-dev.3
+version: 8.0.0-dev.45
 homepage: https://zuraffa.com
 
 environment:
@@ -32,3 +32,8 @@ topics:
   - cookies
   - zuraffa
 
+# Fleet dev policy: xml pinned to the latest release; sibling fleet
+# checkouts resolve not-yet-published constraints locally.
+# dependency_overrides are stripped on publish.
+dependency_overrides:
+  xml: 7.1.0
