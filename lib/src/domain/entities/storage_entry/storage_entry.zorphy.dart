@@ -21,6 +21,9 @@ final class StorageEntry
 
   static const StorageEntryLenses lenses = StorageEntryLenses();
 
+  static const ZorphyValueDescriptor<StorageEntry> descriptor =
+      _StorageEntryDescriptor._();
+
   static const String keyPointer = '/key';
 
   static const String valuePointer = '/value';
@@ -396,4 +399,60 @@ abstract final class StorageEntryFields {
 
   static StorageEntry _setOrigin(StorageEntry root, String value) =>
       root.copyWith(origin: value);
+}
+
+/// The reflection-free value descriptor for [StorageEntry] (arrrrny/zorphy#1167).
+final class _StorageEntryDescriptor
+    implements ZorphyValueDescriptor<StorageEntry> {
+  const _StorageEntryDescriptor._();
+
+  String get typeName {
+    return 'StorageEntry';
+  }
+
+  List<Field<StorageEntry, Object?>> get fields {
+    return [
+      Field<StorageEntry, Object?>(
+        'key',
+        (entity) => entity.key,
+        (entity, value) => entity.copyWith(key: value as String),
+      ),
+      Field<StorageEntry, Object?>(
+        'value',
+        (entity) => entity.value,
+        (entity, value) => entity.copyWith(value: value as String),
+      ),
+      Field<StorageEntry, Object?>(
+        'area',
+        (entity) => entity.area,
+        (entity, value) => entity.copyWith(area: value as String),
+      ),
+      Field<StorageEntry, Object?>(
+        'origin',
+        (entity) => entity.origin,
+        (entity, value) => entity.copyWith(origin: value as String),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(StorageEntry entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<StorageEntry> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return StorageEntry.fromWire(raw, mode: mode);
+  }
+
+  Field<StorageEntry, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

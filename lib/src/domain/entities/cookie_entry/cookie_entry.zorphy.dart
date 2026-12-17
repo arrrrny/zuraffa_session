@@ -38,6 +38,9 @@ final class CookieEntry implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const CookieEntryLenses lenses = CookieEntryLenses();
 
+  static const ZorphyValueDescriptor<CookieEntry> descriptor =
+      _CookieEntryDescriptor._();
+
   static const String namePointer = '/name';
 
   static const String valuePointer = '/value';
@@ -581,4 +584,75 @@ abstract final class CookieEntryFields {
 
   static CookieEntry _setHttpOnly(CookieEntry root, bool value) =>
       root.copyWith(httpOnly: value);
+}
+
+/// The reflection-free value descriptor for [CookieEntry] (arrrrny/zorphy#1167).
+final class _CookieEntryDescriptor
+    implements ZorphyValueDescriptor<CookieEntry> {
+  const _CookieEntryDescriptor._();
+
+  String get typeName {
+    return 'CookieEntry';
+  }
+
+  List<Field<CookieEntry, Object?>> get fields {
+    return [
+      Field<CookieEntry, Object?>(
+        'name',
+        (entity) => entity.name,
+        (entity, value) => entity.copyWith(name: value as String),
+      ),
+      Field<CookieEntry, Object?>(
+        'value',
+        (entity) => entity.value,
+        (entity, value) => entity.copyWith(value: value as String),
+      ),
+      Field<CookieEntry, Object?>(
+        'domain',
+        (entity) => entity.domain,
+        (entity, value) => entity.copyWith(domain: value as String),
+      ),
+      Field<CookieEntry, Object?>(
+        'path',
+        (entity) => entity.path,
+        (entity, value) => entity.copyWith(path: value as String),
+      ),
+      Field<CookieEntry, Object?>(
+        'expiresAt',
+        (entity) => entity.expiresAt,
+        (entity, value) => entity.copyWith(expiresAt: value as int?),
+      ),
+      Field<CookieEntry, Object?>(
+        'secure',
+        (entity) => entity.secure,
+        (entity, value) => entity.copyWith(secure: value as bool),
+      ),
+      Field<CookieEntry, Object?>(
+        'httpOnly',
+        (entity) => entity.httpOnly,
+        (entity, value) => entity.copyWith(httpOnly: value as bool),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(CookieEntry entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<CookieEntry> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return CookieEntry.fromWire(raw, mode: mode);
+  }
+
+  Field<CookieEntry, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }
