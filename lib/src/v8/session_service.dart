@@ -17,10 +17,7 @@ import 'session_store_port.dart';
 class SessionService {
   final SessionStorePort _store;
 
-  factory SessionService({required SessionStorePort store}) =>
-      SessionService._(store);
-
-  SessionService._(this._store);
+  SessionService({required this._store});
 
   /// Persists [snapshot] (cancellation honoured by the store).
   Future<Result<void, AppFailure>> save(

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:test/test.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
@@ -101,6 +103,28 @@ void main() {
       expect(
         () => codec.decode(codec.encode(bad)),
         throwsA(isA<SessionUnsupportedVersionException>()),
+      );
+    });
+  });
+
+  group('U6 — strict wire rejection', () {
+    test('unknown_field_rejected', () {
+      final artifact = codec.encodeSession(sampleSession());
+      final wire = Map<String, Object?>.of(artifact.toWire())
+        ..['unexpectedField'] = true;
+      expect(
+        () => codec.decode(jsonEncode(wire)),
+        throwsA(isA<FormatException>()),
+      );
+    });
+
+    test('wrong_typed_field_rejected', () {
+      final artifact = codec.encodeSession(sampleSession());
+      final wire = Map<String, Object?>.of(artifact.toWire())
+        ..['checksum'] = 42;
+      expect(
+        () => codec.decode(jsonEncode(wire)),
+        throwsA(isA<FormatException>()),
       );
     });
   });
