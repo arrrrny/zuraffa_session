@@ -55,7 +55,7 @@ void main() {
       await manager.saveOk(original);
 
       final artifact = await manager.exportOk('a');
-      expect(artifact.formatVersion, PortableSessionArtifact.version);
+      expect(artifact.formatVersion, portableSessionArtifactVersion);
       expect(artifact.session.toJson(), equals(original.toJson()));
     });
   });
@@ -115,7 +115,7 @@ void main() {
       final seed = sessionFor('a', 'https://a.test');
       await manager.saveOk(seed);
       final artifact = await manager.exportOk('a');
-      final tampered = PortableSessionArtifact(
+      final tampered = PortableSessionArtifact.fromTrusted(
         formatVersion: artifact.formatVersion,
         exportedAt: artifact.exportedAt,
         checksum: artifact.checksum,
@@ -133,7 +133,7 @@ void main() {
       final seed = sessionFor('a', 'https://a.test');
       await manager.saveOk(seed);
       final artifact = await manager.exportOk('a');
-      final bad = PortableSessionArtifact(
+      final bad = PortableSessionArtifact.fromTrusted(
         formatVersion: 999,
         exportedAt: artifact.exportedAt,
         checksum: artifact.checksum,

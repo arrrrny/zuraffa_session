@@ -212,9 +212,8 @@ void main() {
       () async {
         await store.saveOk(sessionFor('done', 'Done', 'https://done.test'));
         // The atomic-save leftover: a .tmp file that never got renamed.
-        await File(
-          '${storeDir.path}/sessions/pending.json.tmp',
-        ).writeAsString('{"id":"pending","nam');
+        await File('${storeDir.path}/sessions/pending.json.tmp')
+            .writeAsString('{"id":"pending","nam');
 
         final listed = await store.listOk();
         expect(listed.map((s) => s.id), ['done']);
@@ -230,9 +229,8 @@ void main() {
       // Valid JSON with an id, but the body cannot be decoded as a session:
       // _decode throws SessionFileException and load reports it.
       await Directory('${storeDir.path}/sessions').create(recursive: true);
-      await File(
-        '${storeDir.path}/sessions/bad-wire.json',
-      ).writeAsString('{"id":"bad-wire"}');
+      await File('${storeDir.path}/sessions/bad-wire.json')
+          .writeAsString('{"id":"bad-wire"}');
 
       expect(await store.loadOk('bad-wire'), isNull);
       expect(readErrors, hasLength(1));
@@ -241,9 +239,8 @@ void main() {
 
     test('load reports malformed JSON through onReadError', () async {
       await Directory('${storeDir.path}/sessions').create(recursive: true);
-      await File(
-        '${storeDir.path}/sessions/bad-json.json',
-      ).writeAsString('{ not json');
+      await File('${storeDir.path}/sessions/bad-json.json')
+          .writeAsString('{ not json');
 
       expect(await store.loadOk('bad-json'), isNull);
       expect(readErrors, hasLength(1));
@@ -306,9 +303,8 @@ void main() {
 
     test('a session file missing its id is treated as corrupt', () async {
       await store.saveOk(sessionFor('ok', 'OK', 'https://ok.test'));
-      await File(
-        '${storeDir.path}/sessions/no-id.json',
-      ).writeAsString('{"name":"idless"}');
+      await File('${storeDir.path}/sessions/no-id.json')
+          .writeAsString('{"name":"idless"}');
 
       final listed = await store.listOk();
       expect(listed.map((s) => s.id), ['ok']);

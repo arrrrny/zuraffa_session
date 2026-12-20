@@ -13,8 +13,7 @@ void main() {
     test('a v1 zikzak fixture migrates into a v8 SessionSnapshot', () {
       // A representative zikzak_session-era on-disk fixture: a flat cookie
       // list + a storage map, no profile/expiry typing.
-      final fixture =
-          jsonDecode('''
+      final fixture = jsonDecode('''
       {
         "version": 1,
         "id": "legacy-1",
@@ -27,8 +26,7 @@ void main() {
           "localStorage": {"k": "v"}
         }
       }
-      ''')
-              as Map<String, dynamic>;
+      ''') as Map<String, dynamic>;
 
       final migrator = ZikzakSessionMigrator();
       final snapshot = migrator.migrate(fixture).ok;
@@ -85,8 +83,8 @@ void main() {
   });
 }
 
-SessionSnapshot _snapshot(String id) => SessionSnapshot(
-  metadata: SessionMeta(
+SessionSnapshot _snapshot(String id) => SessionSnapshot.fromTrusted(
+  metadata: SessionMeta.fromTrusted(
     id: id,
     type: 'browser',
     origin: 'https://example.com',

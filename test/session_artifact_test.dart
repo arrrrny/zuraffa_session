@@ -35,18 +35,18 @@ void main() {
 
   group('U5 — PortableSessionArtifact round-trips', () {
     test('artifact_round_trip', () {
-      final artifact = PortableSessionArtifact(
-        formatVersion: PortableSessionArtifact.version,
+      final artifact = PortableSessionArtifact.fromTrusted(
+        formatVersion: portableSessionArtifactVersion,
         exportedAt: 12345,
         checksum: 'abc',
         session: sampleSession(),
       );
-      final json = artifact.toJson();
-      final restored = PortableSessionArtifact.fromJson(json);
-      // Compare via toJson() because the generated PortableSession uses
-      // identity-based list equality; toJson() maps deep-compare correctly.
-      expect(restored.toJson(), equals(artifact.toJson()));
-      expect(restored.session.toJson(), equals(artifact.session.toJson()));
+      final json = artifact.toWire();
+      final restored = PortableSessionArtifact.fromWire(json).getOrThrow();
+      // Compare via toWire() because the generated PortableSession uses
+      // identity-based list equality; toWire() maps deep-compare correctly.
+      expect(restored.toWire(), equals(artifact.toWire()));
+      expect(restored.session.toWire(), equals(artifact.session.toWire()));
     });
   });
 
@@ -55,8 +55,8 @@ void main() {
       final original = sampleSession();
       final artifact = codec.encodeSession(original);
       final decoded = codec.decode(codec.encode(artifact));
-      expect(decoded.toJson(), equals(artifact.toJson()));
-      expect(decoded.session.toJson(), equals(original.toJson()));
+      expect(decoded.toWire(), equals(artifact.toWire()));
+      expect(decoded.session.toWire(), equals(original.toWire()));
     });
   });
 
@@ -76,7 +76,7 @@ void main() {
   group('U3 — tampered checksum rejected', () {
     test('checksum_mismatch', () {
       final artifact = codec.encodeSession(sampleSession());
-      final tampered = PortableSessionArtifact(
+      final tampered = PortableSessionArtifact.fromTrusted(
         formatVersion: artifact.formatVersion,
         exportedAt: artifact.exportedAt,
         checksum: artifact.checksum,
@@ -92,7 +92,7 @@ void main() {
   group('U4 — unsupported version rejected', () {
     test('version_rejected', () {
       final artifact = codec.encodeSession(sampleSession());
-      final bad = PortableSessionArtifact(
+      final bad = PortableSessionArtifact.fromTrusted(
         formatVersion: 999,
         exportedAt: artifact.exportedAt,
         checksum: artifact.checksum,

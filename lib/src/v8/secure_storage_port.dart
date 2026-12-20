@@ -9,18 +9,20 @@ import 'package:zuraffa_core/runtime.dart';
 /// platform's secure storage (Keychain/Keystore, an encrypted file, …); the
 /// in-memory implementation beside it is the deterministic test double.
 ///
-/// The port is typed: every method returns `Result<T, AppFailure>`, so a
-/// backend failure is an `Err` carrying [AppFailure.storage] (code
-/// `session.backend`) rather than a thrown exception.
+/// The envelope is a typed Zorphy wire document (`Map<String, Object?>`), so
+/// no `dynamic` crosses this boundary. The port is typed: every method
+/// returns `Result<T, AppFailure>`, so a backend failure is an `Err` carrying
+/// [AppFailure.storage] (code `session.backend`) rather than a thrown
+/// exception.
 abstract class SecureStoragePort {
   /// Writes [value] under [key], replacing any prior value.
   Future<Result<void, AppFailure>> write(
     String key,
-    Map<String, dynamic> value,
+    Map<String, Object?> value,
   );
 
   /// Reads the value under [key], or `null` when absent.
-  Future<Result<Map<String, dynamic>?, AppFailure>> read(String key);
+  Future<Result<Map<String, Object?>?, AppFailure>> read(String key);
 
   /// Removes [key]; returns whether a value was removed.
   Future<Result<bool, AppFailure>> remove(String key);
@@ -40,22 +42,22 @@ abstract class SecureStoragePort {
 /// Values are copied on write and read so a caller cannot mutate stored state
 /// through a shared map reference.
 class InMemorySecureStorage implements SecureStoragePort {
-  final Map<String, Map<String, dynamic>> _values = {};
+  final Map<String, Map<String, Object?>> _values = {};
 
   @override
   Future<Result<void, AppFailure>> write(
     String key,
-    Map<String, dynamic> value,
+    Map<String, Object?> value,
   ) async {
-    _values[key] = Map<String, dynamic>.from(value);
+    _values[key] = Map<String, Object?>.from(value);
     return const Ok<void, AppFailure>(null);
   }
 
   @override
-  Future<Result<Map<String, dynamic>?, AppFailure>> read(String key) async {
+  Future<Result<Map<String, Object?>?, AppFailure>> read(String key) async {
     final value = _values[key];
-    return Ok<Map<String, dynamic>?, AppFailure>(
-      value == null ? null : Map<String, dynamic>.from(value),
+    return Ok<Map<String, Object?>?, AppFailure>(
+      value == null ? null : Map<String, Object?>.from(value),
     );
   }
 
@@ -90,7 +92,7 @@ final class SecureCredentialStorage implements SecureStoragePort {
   @override
   Future<Result<void, AppFailure>> write(
     String key,
-    Map<String, dynamic> value,
+    Map<String, Object?> value,
   ) async {
     final String encoded;
     try {
@@ -107,23 +109,23 @@ final class SecureCredentialStorage implements SecureStoragePort {
   }
 
   @override
-  Future<Result<Map<String, dynamic>?, AppFailure>> read(String key) async {
+  Future<Result<Map<String, Object?>?, AppFailure>> read(String key) async {
     final stored = await credentials.read(key);
     if (stored.isErr) {
-      return Err<Map<String, dynamic>?, AppFailure>(stored.errorOrNull!);
+      return Err<Map<String, Object?>?, AppFailure>(stored.errorOrNull!);
     }
     final raw = stored.valueOrNull;
     if (raw == null) {
-      return const Ok<Map<String, dynamic>?, AppFailure>(null);
+      return const Ok<Map<String, Object?>?, AppFailure>(null);
     }
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! Map<String, dynamic>) {
-        return Err<Map<String, dynamic>?, AppFailure>(_corrupt(key));
+      if (decoded is! Map<String, Object?>) {
+        return Err<Map<String, Object?>?, AppFailure>(_corrupt(key));
       }
-      return Ok<Map<String, dynamic>?, AppFailure>(decoded);
+      return Ok<Map<String, Object?>?, AppFailure>(decoded);
     } on FormatException {
-      return Err<Map<String, dynamic>?, AppFailure>(_corrupt(key));
+      return Err<Map<String, Object?>?, AppFailure>(_corrupt(key));
     }
   }
 

@@ -4,7 +4,7 @@ version: 8.0.0-dev.51
 homepage: https://zuraffa.com
 
 environment:
-  sdk: ^3.11.0
+  sdk: ^3.14.0
 
 dependencies:
   crypto: ^3.0.7
@@ -31,9 +31,3 @@ topics:
   - webview
   - cookies
   - zuraffa
-
-# Fleet dev policy: xml pinned to the latest release; sibling fleet
-# checkouts resolve not-yet-published constraints locally.
-# dependency_overrides are stripped on publish.
-dependency_overrides:
-  xml: 7.1.0

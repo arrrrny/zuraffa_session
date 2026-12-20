@@ -1,6 +1,7 @@
 import 'dart:convert' show jsonDecode, jsonEncode, utf8;
 
 import 'package:crypto/crypto.dart' show sha256;
+import 'package:zorphy_annotation/zorphy_annotation.dart';
 
 import '../../domain/entities/portable_session/portable_session.dart';
 import '../../domain/entities/portable_session_artifact/portable_session_artifact.dart';
@@ -29,12 +30,12 @@ class SessionUnsupportedVersionException implements Exception {
 /// Responsibilities:
 /// - [encodeSession] wraps a [PortableSession] into an artifact, computing a
 ///   stable [checksum] over its canonical JSON.
-/// - [decode] parses a serialized artifact, rejecting an unsupported
-///   `formatVersion` or a mismatched `checksum` so a corrupt/tampered artifact
-///   is never silently mis-read.
+/// - [decode] parses a serialized artifact through the generated strict Zorphy
+///   wire codec, rejecting an unsupported `formatVersion` or a mismatched
+///   `checksum` so a corrupt/tampered artifact is never silently mis-read.
 class SessionArtifactCodec {
   /// Highest version this codec can decode.
-  static const int supportedVersion = PortableSessionArtifact.version;
+  static const int supportedVersion = portableSessionArtifactVersion;
 
   const SessionArtifactCodec();
 
@@ -51,25 +52,26 @@ class SessionArtifactCodec {
   PortableSessionArtifact encodeSession(
     PortableSession session, {
     int? exportedAt,
-  }) => PortableSessionArtifact(
+  }) => PortableSessionArtifact.fromTrusted(
     formatVersion: supportedVersion,
     exportedAt: exportedAt ?? DateTime.now().millisecondsSinceEpoch,
     checksum: computeChecksum(session),
     session: session,
   );
 
-  /// Serializes an artifact to JSON text.
+  /// Serializes an artifact to JSON text through its generated wire codec.
   String encode(PortableSessionArtifact artifact) =>
-      jsonEncode(artifact.toJson());
+      jsonEncode(artifact.toWire());
 
   /// Parses and verifies a serialized artifact.
   ///
   /// Throws [SessionUnsupportedVersionException] when `formatVersion` is not
   /// [supportedVersion], and [SessionChecksumException] when the stored
-  /// checksum does not match the wrapped session (spec FR-010 / FR-011).
+  /// checksum does not match the wrapped session (spec FR-010 / FR-011). A
+  /// structurally invalid artifact surfaces as a [FormatException].
   PortableSessionArtifact decode(String source) {
     final decoded = jsonDecode(source);
-    if (decoded is! Map<String, dynamic>) {
+    if (decoded is! Map<String, Object?>) {
       throw const SessionUnsupportedVersionException(
         'artifact is not a JSON object',
       );
@@ -80,7 +82,15 @@ class SessionArtifactCodec {
         'unsupported format version: $version',
       );
     }
-    final artifact = PortableSessionArtifact.fromJson(decoded);
+    final PortableSessionArtifact artifact;
+    try {
+      artifact = PortableSessionArtifact.fromWire(
+        decoded,
+        mode: ZorphyWireMode.strict,
+      ).getOrThrow();
+    } on StateError catch (error) {
+      throw FormatException('artifact is malformed: $error');
+    }
     final expected = computeChecksum(artifact.session);
     if (expected != artifact.checksum) {
       throw const SessionChecksumException(

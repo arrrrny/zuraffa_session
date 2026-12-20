@@ -101,10 +101,13 @@ void main() {
         ZfaContext.root(),
       );
 
-      final work = (await service.list(ZfaContext.root(), profile: 'work')).ok;
+      final work = (await service.list(
+        profile: 'work',
+        context: ZfaContext.root(),
+      )).ok;
       final personal = (await service.list(
-        ZfaContext.root(),
         profile: 'personal',
+        context: ZfaContext.root(),
       )).ok;
       expect(work.map((m) => m.id), ['a']);
       expect(personal.map((m) => m.id), ['b']);
@@ -129,8 +132,8 @@ SessionSnapshot _snapshot(
   String id, {
   String profile = 'default',
   int? expiresAt,
-}) => SessionSnapshot(
-  metadata: SessionMeta(
+}) => SessionSnapshot.fromTrusted(
+  metadata: SessionMeta.fromTrusted(
     id: id,
     type: 'browser',
     origin: 'https://example.com',
@@ -140,7 +143,7 @@ SessionSnapshot _snapshot(
     expiresAt: expiresAt,
   ),
   cookies: [
-    CookieRecord(
+    CookieRecord.fromTrusted(
       name: 'sid',
       value: 'secret-cookie-value-$id',
       domain: '.example.com',

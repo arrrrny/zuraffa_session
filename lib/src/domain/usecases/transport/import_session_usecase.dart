@@ -32,7 +32,7 @@ class ImportSessionUseCase {
     }
     // Re-verify integrity even for artifacts built in-memory (not via the codec).
     final codec = const SessionArtifactCodec();
-    if (artifact.formatVersion != PortableSessionArtifact.version) {
+    if (artifact.formatVersion != portableSessionArtifactVersion) {
       return Err<PortableSession, AppFailure>(SessionFailures.unsupported());
     }
     final expected = codec.computeChecksum(artifact.session);

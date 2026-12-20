@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/runtime.dart';
 
 import '../session_guard.dart';
 import 'secure_storage_port.dart';
 import 'session_failure.dart';
+import 'session_material.dart';
 import 'session_metadata.dart';
 import 'session_snapshot.dart';
 import 'session_store_port.dart';
@@ -51,10 +53,7 @@ class SecureSessionFileStore implements SessionStorePort {
     }
     final id = snapshot.metadata.id;
     // Sensitive material -> encrypted secure store.
-    final written = await secrets.write(
-      _secureKey(id),
-      snapshot.toSecureJson(),
-    );
+    final written = await secrets.write(_secureKey(id), snapshot.toWire());
     if (written.isErr) throw written.errorOrNull!;
     // Non-sensitive metadata -> plaintext mirror for UI/store listing.
     final metaTmp = File('${_metaFor(id).path}.tmp');
@@ -82,7 +81,10 @@ class SecureSessionFileStore implements SessionStorePort {
     final data = envelope.valueOrNull;
     if (data == null) return null;
     try {
-      final snapshot = SessionSnapshot.fromSecureJson(data);
+      final snapshot = SessionSnapshot.fromWire(
+        data,
+        mode: ZorphyWireMode.strict,
+      ).getOrThrow();
       if (snapshot.metadata.isExpired()) return null;
       return snapshot;
     } catch (_) {
@@ -117,15 +119,18 @@ class SecureSessionFileStore implements SessionStorePort {
         if (entity is! File || !entity.path.endsWith('.meta.json')) continue;
         try {
           final meta =
-              jsonDecode(await entity.readAsString()) as Map<String, dynamic>;
-          final metadata = SessionMeta.fromJson(meta);
+              jsonDecode(await entity.readAsString()) as Map<String, Object?>;
+          final metadata = SessionMeta.fromWire(
+            meta,
+            mode: ZorphyWireMode.strict,
+          ).getOrThrow();
           if (metadata.isExpired()) continue;
           out.add(
-            SessionSnapshot(
+            SessionSnapshot.fromTrusted(
               metadata: metadata,
-              cookies: const [],
-              partitions: const [],
-              credentials: const {},
+              cookies: const <CookieRecord>[],
+              partitions: const <StoragePartition>[],
+              credentials: const <String, String>{},
             ),
           );
         } catch (_) {

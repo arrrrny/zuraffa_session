@@ -2,6 +2,7 @@ import 'package:zuraffa_core/runtime.dart';
 
 import '../session_guard.dart';
 import 'session_failure.dart';
+import 'session_metadata.dart';
 import 'session_snapshot.dart';
 import 'session_store_port.dart';
 

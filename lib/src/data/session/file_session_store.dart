@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:zorphy_annotation/zorphy_annotation.dart';
 import 'package:zuraffa_core/runtime.dart';
 
 import '../../domain/entities/portable_session/portable_session.dart';
@@ -53,7 +54,7 @@ class FileSessionStore implements SessionPort {
     final map = session.toWire();
     // Embed the format version so a future reader can reject unsupported
     // formats (spec FR-011). Absent version = legacy (tolerated).
-    map['formatVersion'] = PortableSessionArtifact.version;
+    map['formatVersion'] = portableSessionArtifactVersion;
     try {
       await sessionsDirectory.create(recursive: true);
       await tmp.writeAsString(jsonEncode(map), flush: true);
@@ -149,11 +150,11 @@ class FileSessionStore implements SessionPort {
   /// Decodes and validates one session file's content.
   PortableSession _decode(String source) {
     final decoded = jsonDecode(source);
-    if (decoded is! Map<String, dynamic>) {
+    if (decoded is! Map<String, Object?>) {
       throw const SessionFileException('session file is not a JSON object');
     }
     final version = decoded['formatVersion'];
-    if (version is int && version > PortableSessionArtifact.version) {
+    if (version is int && version > portableSessionArtifactVersion) {
       throw SessionFileException(
         'unsupported session format version: $version',
       );
@@ -162,10 +163,13 @@ class FileSessionStore implements SessionPort {
     if (id is! String || id.isEmpty) {
       throw const SessionFileException('session file has no valid id');
     }
+    // `formatVersion` is store bookkeeping, not a session field: strict
+    // decoding rejects unknown keys, so it is read above and removed here.
+    final payload = Map<String, Object?>.of(decoded)..remove('formatVersion');
     // A corrupt/legacy wire payload is a typed store failure, never a raw
     // BoundaryErr/StateError — the typed-failure guarantee holds at the
     // trust boundary (the store's load/list catch SessionFileException).
-    return PortableSession.fromWire(decoded).fold(
+    return PortableSession.fromWire(payload, mode: ZorphyWireMode.strict).fold(
       (session) => session,
       (_) =>
           throw const SessionFileException('session wire payload is corrupt'),
