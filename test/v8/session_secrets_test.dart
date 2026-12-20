@@ -12,8 +12,8 @@ import '../support/session_test_x.dart';
 void main() {
   final secret = 'TOP-SECRET-credential-9f3a';
 
-  SessionSnapshot snapshot() => SessionSnapshot(
-    metadata: SessionMeta(
+  SessionSnapshot snapshot() => SessionSnapshot.fromTrusted(
+    metadata: SessionMeta.fromTrusted(
       id: 's1',
       type: 'browser',
       origin: 'https://example.com',
@@ -23,7 +23,7 @@ void main() {
       expiresAt: null,
     ),
     cookies: [
-      CookieRecord(
+      CookieRecord.fromTrusted(
         name: 'sid',
         value: secret,
         domain: '.example.com',
@@ -34,10 +34,10 @@ void main() {
       ),
     ],
     partitions: [
-      StoragePartition(
+      StoragePartition.fromTrusted(
         area: 'localStorage',
         origin: 'https://example.com',
-        entries: [StorageRecord(key: 'auth', value: secret)],
+        entries: [StorageRecord.fromTrusted(key: 'auth', value: secret)],
       ),
     ],
     credentials: {'password': secret},
@@ -64,8 +64,8 @@ void main() {
 
   group('AC3 secrets never enter telemetry or failures', () {
     test('a telemetry projection of the session has no secret', () {
-      final telemetry = SessionTelemetry.from(snapshot());
-      expect(jsonEncode(telemetry.toJson()), isNot(contains(secret)));
+      final telemetry = telemetryOf(snapshot());
+      expect(jsonEncode(telemetry.toWire()), isNot(contains(secret)));
     });
 
     test('a corrupt-session failure message never echoes the secret', () {
@@ -80,30 +80,85 @@ void main() {
     });
   });
 
-  group(
-    'AC3 secure persistence round-trips the secret but stores it encrypted',
-    () {
-      test(
-        'the raw secret is recoverable through the secure port only',
-        () async {
-          final storage = InMemorySecureStorage();
-          final store = SecureSessionFileStore(
-            root: Directory.systemTemp.createTempSync('ses_v8_sec_'),
-            secrets: storage,
-          );
-          final service = SessionService(store: store);
-          await service.save(snapshot(), ZfaContext.root());
-
-          final restored = (await service.load('s1', ZfaContext.root())).ok;
-          expect(restored!.cookies.single.value, secret);
-
-          // The metadata projection (what UI/store may see) still has no secret.
-          expect(
-            jsonEncode(restored.toMetadataDocument()),
-            isNot(contains(secret)),
-          );
-        },
+  group('AC3 secure store layout and ordering', () {
+    test('the secure mirror lives under <root>/secure', () async {
+      final root = Directory.systemTemp.createTempSync('ses_v8_layout_');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final store = SecureSessionFileStore(
+        root: root,
+        secrets: InMemorySecureStorage(),
       );
-    },
-  );
+
+      final saved = await store.save(snapshot(), ZfaContext.root());
+      expect(saved.isOk, isTrue);
+      expect(Directory('${root.path}/secure').existsSync(), isTrue);
+    });
+
+    test('listing is ordered by updatedAt, oldest first', () async {
+      final root = Directory.systemTemp.createTempSync('ses_v8_order_');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final store = SecureSessionFileStore(
+        root: root,
+        secrets: InMemorySecureStorage(),
+      );
+      for (final (id, updatedAt) in [
+        ('m05', 50),
+        ('m04', 40),
+        ('m03', 30),
+        ('m02', 20),
+        ('m01', 10),
+      ]) {
+        await store.save(
+          SessionSnapshot.fromTrusted(
+            metadata: SessionMeta.fromTrusted(
+              id: id,
+              type: 'browser',
+              origin: 'https://example.com',
+              profileId: 'default',
+              createdAt: 1,
+              updatedAt: updatedAt,
+              expiresAt: null,
+            ),
+            cookies: const [],
+            partitions: const [],
+            credentials: const {},
+          ),
+          ZfaContext.root(),
+        );
+      }
+
+      final listed = await store.listAll(ZfaContext.root());
+      expect(listed.ok.map((session) => session.metadata.id), [
+        'm01',
+        'm02',
+        'm03',
+        'm04',
+        'm05',
+      ]);
+    });
+  });
+
+  group('AC3 secure persistence round-trips the secret but stores it encrypted', () {
+    test(
+      'the raw secret is recoverable through the secure port only',
+      () async {
+        final storage = InMemorySecureStorage();
+        final store = SecureSessionFileStore(
+          root: Directory.systemTemp.createTempSync('ses_v8_sec_'),
+          secrets: storage,
+        );
+        final service = SessionService(store: store);
+        await service.save(snapshot(), ZfaContext.root());
+
+        final restored = (await service.load('s1', ZfaContext.root())).ok;
+        expect(restored!.cookies.single.value, secret);
+
+        // The metadata projection (what UI/store may see) still has no secret.
+        expect(
+          jsonEncode(restored.toMetadataDocument()),
+          isNot(contains(secret)),
+        );
+      },
+    );
+  });
 }

@@ -1,51 +1,40 @@
 import 'dart:convert';
 
+import 'package:zorphy_annotation/zorphy_annotation.dart';
+
 import 'session_snapshot.dart';
+
+part 'session_telemetry.zorphy.dart';
 
 /// A secret-free telemetry projection of a session (SES-V8-000, AC3).
 ///
 /// Carries only counts and non-sensitive metadata — never a cookie value,
 /// storage value or credential — so it is safe to emit to logs/telemetry.
-class SessionTelemetry {
-  final String id;
-  final String type;
-  final String origin;
-  final String profileId;
-  final int cookieCount;
-  final int partitionCount;
-  final int credentialCount;
+@ZorphyValue()
+abstract class $SessionTelemetry {
+  String get id;
+  String get type;
+  String get origin;
+  String get profileId;
+  int get cookieCount;
+  int get partitionCount;
+  int get credentialCount;
+}
 
-  const SessionTelemetry({
-    required this.id,
-    required this.type,
-    required this.origin,
-    required this.profileId,
-    required this.cookieCount,
-    required this.partitionCount,
-    required this.credentialCount,
-  });
+/// Builds the telemetry projection from [snapshot] without copying any secret.
+SessionTelemetry telemetryOf(SessionSnapshot snapshot) =>
+    SessionTelemetry.fromTrusted(
+      id: snapshot.metadata.id,
+      type: snapshot.metadata.type,
+      origin: snapshot.metadata.origin,
+      profileId: snapshot.metadata.profileId,
+      cookieCount: snapshot.cookies.length,
+      partitionCount: snapshot.partitions.length,
+      credentialCount: snapshot.credentials.length,
+    );
 
-  /// Builds a telemetry projection from [snapshot] without copying any secret.
-  factory SessionTelemetry.from(SessionSnapshot snapshot) => SessionTelemetry(
-    id: snapshot.metadata.id,
-    type: snapshot.metadata.type,
-    origin: snapshot.metadata.origin,
-    profileId: snapshot.metadata.profileId,
-    cookieCount: snapshot.cookies.length,
-    partitionCount: snapshot.partitions.length,
-    credentialCount: snapshot.credentials.length,
-  );
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'type': type,
-    'origin': origin,
-    'profileId': profileId,
-    'cookieCount': cookieCount,
-    'partitionCount': partitionCount,
-    'credentialCount': credentialCount,
-  };
-
-  @override
-  String toString() => jsonEncode(toJson());
+/// One-line log form of a [SessionTelemetry] over its generated wire codec.
+extension SessionTelemetryLog on SessionTelemetry {
+  /// The secret-free wire document as a single log line.
+  String toLogLine() => jsonEncode(toWire());
 }

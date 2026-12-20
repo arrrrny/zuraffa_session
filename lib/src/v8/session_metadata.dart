@@ -7,39 +7,41 @@
 /// persistence port in [SessionSnapshot].
 library;
 
+import 'package:zorphy_annotation/zorphy_annotation.dart';
+
+part 'session_metadata.zorphy.dart';
+
 /// Non-sensitive identity + lifecycle bookkeeping for one session.
-class SessionMeta {
+///
+/// A persisted wire type: it crosses every boundary through the generated
+/// strict Zorphy codecs ([SessionMeta.fromWire] / [SessionMeta.toWire]),
+/// never through hand-written JSON.
+@ZorphyValue()
+abstract class $SessionMeta {
   /// Stable session id.
-  final String id;
+  String get id;
 
   /// Preset/type identifier (e.g. `browser`).
-  final String type;
+  String get type;
 
   /// The origin/site the session is bound to.
-  final String origin;
+  String get origin;
 
   /// The isolation profile this session belongs to (AC2 profile isolation).
-  final String profileId;
+  String get profileId;
 
   /// Creation time (epoch ms).
-  final int createdAt;
+  int get createdAt;
 
   /// Last mutation time (epoch ms).
-  final int updatedAt;
+  int get updatedAt;
 
   /// Optional expiry (epoch ms); `null` = no expiry.
-  final int? expiresAt;
+  int? get expiresAt;
+}
 
-  const SessionMeta({
-    required this.id,
-    required this.type,
-    required this.origin,
-    required this.profileId,
-    required this.createdAt,
-    required this.updatedAt,
-    this.expiresAt,
-  });
-
+/// Expiry helper on the generated [SessionMeta] archetype.
+extension SessionMetaExpiry on SessionMeta {
   /// Whether the session is expired as of [at] (epoch ms).
   bool isExpired({int? at}) {
     final expiresAt = this.expiresAt;
@@ -47,50 +49,4 @@ class SessionMeta {
     final now = at ?? DateTime.now().millisecondsSinceEpoch;
     return now >= expiresAt;
   }
-
-  /// Sentinel distinguishing an omitted [copyWith] argument from an explicit
-  /// `null`, so a caller CAN reset [expiresAt] back to `null`.
-  static const Object _unset = Object();
-
-  SessionMeta copyWith({
-    String? id,
-    String? type,
-    String? origin,
-    String? profileId,
-    int? createdAt,
-    int? updatedAt,
-    Object? expiresAt = _unset,
-  }) => SessionMeta(
-    id: id ?? this.id,
-    type: type ?? this.type,
-    origin: origin ?? this.origin,
-    profileId: profileId ?? this.profileId,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-    expiresAt: identical(expiresAt, _unset)
-        ? this.expiresAt
-        : expiresAt as int?,
-  );
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'type': type,
-    'origin': origin,
-    'profileId': profileId,
-    'createdAt': createdAt,
-    'updatedAt': updatedAt,
-    if (expiresAt != null) 'expiresAt': expiresAt,
-  };
-
-  factory SessionMeta.fromJson(Map<String, dynamic> json) => SessionMeta(
-    id: json['id'] as String,
-    type: json['type'] as String,
-    origin: json['origin'] as String,
-    profileId: (json['profileId'] as String?) ?? 'default',
-    createdAt: (json['createdAt'] as num).toInt(),
-    updatedAt: (json['updatedAt'] as num).toInt(),
-    expiresAt: json['expiresAt'] == null
-        ? null
-        : (json['expiresAt'] as num).toInt(),
-  );
 }

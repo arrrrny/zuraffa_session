@@ -117,6 +117,38 @@ jobs:
           fi
           echo "every one of $count committed .zorphy.dart parts matches the generator"
 
+  proof:
+    name: proof + tdd evidence
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # `zfa tdd verify --branch` audits this branch's commits against
+          # origin/master, so the branch history must be present.
+          fetch-depth: 0
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      - name: Install dependencies
+        run: dart pub get
+      - name: Install the zfa CLI
+        run: dart pub global activate zuraffa_codegen 8.0.0-dev.51
+      - name: Proof check (ZFA boundary rules)
+        run: |
+          export PATH="$HOME/.pub-cache/bin:$PATH"
+          zfa proof check
+      - name: TDD evidence for this branch
+        # `zfa tdd verify --branch` audits the branch's commit order against
+        # origin/master. A gap is not a hard failure here: the fleet gate is
+        # "green evidence OR an explicit test-after waiver line in the PR
+        # body", and the waiver is a reviewer decision the command cannot
+        # read. The report is always printed and surfaced as a warning.
+        run: |
+          export PATH="$HOME/.pub-cache/bin:$PATH"
+          if ! zfa tdd verify --branch --base origin/master; then
+            echo "::warning::TDD evidence has gaps; the PR needs a test-after waiver line."
+          fi
+
   mutation:
     name: mutation gate
     runs-on: ubuntu-latest

@@ -804,15 +804,13 @@ final class PortableSessionPatch implements ZorphyPatch<PortableSession> {
             );
             return map == null
                 ? null
-                : CookieEntry.fromWire(map).fold<CookieEntry?>(
-                    (decoded) => decoded,
-                    (error) {
-                      violations.addAll(
-                        ZorphyPatchWire.prefix(error.violations, elementPath),
-                      );
-                      return null;
-                    },
-                  );
+                : CookieEntry.fromWire(map)
+                      .fold<CookieEntry?>((decoded) => decoded, (error) {
+                        violations.addAll(
+                          ZorphyPatchWire.prefix(error.violations, elementPath),
+                        );
+                        return null;
+                      });
           })(),
         );
         return cookiesDecoded == null
@@ -840,15 +838,13 @@ final class PortableSessionPatch implements ZorphyPatch<PortableSession> {
             );
             return map == null
                 ? null
-                : StorageEntry.fromWire(map).fold<StorageEntry?>(
-                    (decoded) => decoded,
-                    (error) {
-                      violations.addAll(
-                        ZorphyPatchWire.prefix(error.violations, elementPath),
-                      );
-                      return null;
-                    },
-                  );
+                : StorageEntry.fromWire(map)
+                      .fold<StorageEntry?>((decoded) => decoded, (error) {
+                        violations.addAll(
+                          ZorphyPatchWire.prefix(error.violations, elementPath),
+                        );
+                        return null;
+                      });
           })(),
         );
         return storageDecoded == null

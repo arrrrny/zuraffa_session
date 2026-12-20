@@ -24,7 +24,7 @@ class ZikzakSessionMigrator {
 
   const ZikzakSessionMigrator();
 
-  Result<SessionSnapshot, AppFailure> migrate(Map<String, dynamic> fixture) {
+  Result<SessionSnapshot, AppFailure> migrate(Map<String, Object?> fixture) {
     try {
       return Ok<SessionSnapshot, AppFailure>(_migrate(fixture));
     } on AppFailure catch (failure) {
@@ -32,7 +32,7 @@ class ZikzakSessionMigrator {
     }
   }
 
-  SessionSnapshot _migrate(Map<String, dynamic> fixture) {
+  SessionSnapshot _migrate(Map<String, Object?> fixture) {
     final version = fixture['version'];
     if (version is! int || version > supportedVersion) {
       throw SessionFailures.unsupported();
@@ -52,7 +52,7 @@ class ZikzakSessionMigrator {
     }
     if (rawCookies is List) {
       for (final raw in rawCookies) {
-        if (raw is! Map<String, dynamic>) {
+        if (raw is! Map<String, Object?>) {
           throw SessionFailures.malformed('/cookies');
         }
         cookies.add(_cookie(raw));
@@ -70,16 +70,25 @@ class ZikzakSessionMigrator {
           throw SessionFailures.malformed('/storage');
         }
         final entries = value.entries
-            .map((e) => StorageRecord(key: '${e.key}', value: '${e.value}'))
+            .map(
+              (e) => StorageRecord.fromTrusted(
+                key: '${e.key}',
+                value: '${e.value}',
+              ),
+            )
             .toList();
         partitions.add(
-          StoragePartition(area: area, origin: origin, entries: entries),
+          StoragePartition.fromTrusted(
+            area: area,
+            origin: origin,
+            entries: entries,
+          ),
         );
       });
     }
 
-    return SessionSnapshot(
-      metadata: SessionMeta(
+    return SessionSnapshot.fromTrusted(
+      metadata: SessionMeta.fromTrusted(
         id: id,
         type: 'browser',
         origin: origin,
@@ -94,14 +103,14 @@ class ZikzakSessionMigrator {
     );
   }
 
-  CookieRecord _cookie(Map<String, dynamic> raw) {
+  CookieRecord _cookie(Map<String, Object?> raw) {
     final name = raw['name'];
     final value = raw['value'];
     final domain = raw['domain'];
     if (name is! String || value is! String || domain is! String) {
       throw SessionFailures.malformed('/cookies/name');
     }
-    return CookieRecord(
+    return CookieRecord.fromTrusted(
       name: name,
       value: value,
       domain: domain,

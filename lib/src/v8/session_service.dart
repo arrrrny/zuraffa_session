@@ -17,7 +17,7 @@ import 'session_store_port.dart';
 class SessionService {
   final SessionStorePort _store;
 
-  SessionService({required SessionStorePort store}) : _store = store;
+  SessionService({required this._store});
 
   /// Persists [snapshot] (cancellation honoured by the store).
   Future<Result<void, AppFailure>> save(
@@ -42,9 +42,11 @@ class SessionService {
   }
 
   /// Lists non-sensitive metadata for [profile] (AC2 profile isolation).
-  Future<Result<List<SessionMeta>, AppFailure>> list(
-    ZfaContext context, {
+  ///
+  /// The [context] is the trailing parameter of the trusted boundary.
+  Future<Result<List<SessionMeta>, AppFailure>> list({
     String? profile,
+    required ZfaContext context,
   }) async {
     final all = await _store.listAll(context);
     return all.fold<Result<List<SessionMeta>, AppFailure>>(

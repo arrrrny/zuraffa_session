@@ -83,8 +83,8 @@ SessionSnapshot _snapshot({
   required String id,
   String profile = 'default',
   int expiresAt = 0,
-}) => SessionSnapshot(
-  metadata: SessionMeta(
+}) => SessionSnapshot.fromTrusted(
+  metadata: SessionMeta.fromTrusted(
     id: id,
     type: 'browser',
     origin: 'https://example.com',
@@ -94,7 +94,7 @@ SessionSnapshot _snapshot({
     expiresAt: expiresAt == 0 ? null : expiresAt,
   ),
   cookies: [
-    CookieRecord(
+    CookieRecord.fromTrusted(
       name: 'sid',
       value: 'secret-cookie-value-$id',
       domain: '.example.com',
@@ -105,10 +105,12 @@ SessionSnapshot _snapshot({
     ),
   ],
   partitions: [
-    StoragePartition(
+    StoragePartition.fromTrusted(
       area: 'localStorage',
       origin: 'https://example.com',
-      entries: [StorageRecord(key: 'token', value: 'secret-storage-$id')],
+      entries: [
+        StorageRecord.fromTrusted(key: 'token', value: 'secret-storage-$id'),
+      ],
     ),
   ],
   credentials: {'password': 'hunter2-$id'},

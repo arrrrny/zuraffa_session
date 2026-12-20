@@ -59,7 +59,7 @@ class _BaseSessionAdapter implements SessionContract {
   Future<Result<List<SessionMeta>, AppFailure>> sessions(
     ZfaContext context, {
     String? profile,
-  }) => _service.list(context, profile: profile);
+  }) => _service.list(profile: profile, context: context);
 
   @override
   Future<Result<void, AppFailure>> clear(String id, ZfaContext context) =>

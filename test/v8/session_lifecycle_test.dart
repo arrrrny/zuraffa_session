@@ -101,10 +101,13 @@ void main() {
         ZfaContext.root(),
       );
 
-      final work = (await service.list(ZfaContext.root(), profile: 'work')).ok;
+      final work = (await service.list(
+        profile: 'work',
+        context: ZfaContext.root(),
+      )).ok;
       final personal = (await service.list(
-        ZfaContext.root(),
         profile: 'personal',
+        context: ZfaContext.root(),
       )).ok;
       expect(work.map((m) => m.id), ['a']);
       expect(personal.map((m) => m.id), ['b']);
@@ -123,24 +126,88 @@ void main() {
       },
     );
   });
+
+  group('AC2 store semantics', () {
+    test('saving over a corrupt id clears the corrupt marker', () async {
+      final store = InMemorySessionStore();
+      store.corrupt('x');
+      final saved = await store.save(_snapshot('x'), ZfaContext.root());
+      expect(saved.isOk, isTrue);
+
+      final loaded = await store.load('x', ZfaContext.root());
+      expect(loaded.errorOrNull, isNull);
+      expect(loaded.valueOrNull, isNotNull);
+    });
+
+    test('deleting clears the corrupt marker and reports existence', () async {
+      final store = InMemorySessionStore();
+      store.corrupt('x');
+      final missing = await store.delete('x', ZfaContext.root());
+      expect(missing.valueOrNull, isFalse);
+      final after = await store.load('x', ZfaContext.root());
+      expect(after.errorOrNull, isNull, reason: 'the corrupt marker is gone');
+      expect(after.valueOrNull, isNull);
+
+      await store.save(_snapshot('y'), ZfaContext.root());
+      expect((await store.delete('y', ZfaContext.root())).valueOrNull, isTrue);
+      expect((await store.delete('y', ZfaContext.root())).valueOrNull, isFalse);
+    });
+
+    test('listing is ordered by updatedAt, oldest first', () async {
+      final store = InMemorySessionStore();
+      await store.save(_snapshot('newer', updatedAt: 20), ZfaContext.root());
+      await store.save(_snapshot('older', updatedAt: 10), ZfaContext.root());
+      final listed = await store.listAll(ZfaContext.root());
+      expect(listed.ok.map((session) => session.metadata.id), [
+        'older',
+        'newer',
+      ]);
+    });
+
+    test('expiry is inclusive of the expiry instant', () {
+      final meta = SessionMeta.fromTrusted(
+        id: 'e',
+        type: 'browser',
+        origin: 'https://e.example',
+        profileId: 'default',
+        createdAt: 1,
+        updatedAt: 2,
+        expiresAt: 100,
+      );
+      expect(meta.isExpired(at: 99), isFalse);
+      expect(meta.isExpired(at: 100), isTrue);
+    });
+
+    test('the metadata patch carries expiresAt only when set', () {
+      expect(
+        _snapshot('e', expiresAt: 123).toMetadataPatch()['expiresAt'],
+        123,
+      );
+      expect(
+        _snapshot('n').toMetadataPatch().containsKey('expiresAt'),
+        isFalse,
+      );
+    });
+  });
 }
 
 SessionSnapshot _snapshot(
   String id, {
   String profile = 'default',
   int? expiresAt,
-}) => SessionSnapshot(
-  metadata: SessionMeta(
+  int updatedAt = 2,
+}) => SessionSnapshot.fromTrusted(
+  metadata: SessionMeta.fromTrusted(
     id: id,
     type: 'browser',
     origin: 'https://example.com',
     profileId: profile,
     createdAt: 1,
-    updatedAt: 2,
+    updatedAt: updatedAt,
     expiresAt: expiresAt,
   ),
   cookies: [
-    CookieRecord(
+    CookieRecord.fromTrusted(
       name: 'sid',
       value: 'secret-cookie-value-$id',
       domain: '.example.com',
