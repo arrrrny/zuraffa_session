@@ -54,6 +54,64 @@ void main() {
       final migrator = ZikzakSessionMigrator();
       final result = migrator.migrate({'version': 1, 'origin': 'https://x'});
       expect(result.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(_violationPath(result.errorOrNull), '/id');
+    });
+  });
+
+  group('AC4 migration — malformed shapes are typed, never coerced', () {
+    final migrator = ZikzakSessionMigrator();
+
+    Map<String, Object?> base() => {
+      'version': 1,
+      'id': 'legacy-1',
+      'origin': 'https://shop.example',
+    };
+
+    test('a present-but-wrong-type cookies key is malformed', () {
+      final result = migrator.migrate({...base(), 'cookies': 'nope'});
+      expect(result.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(_violationPath(result.errorOrNull), '/cookies');
+    });
+
+    test('a non-map cookie entry is malformed', () {
+      final result = migrator.migrate({
+        ...base(),
+        'cookies': [42],
+      });
+      expect(_violationPath(result.errorOrNull), '/cookies');
+    });
+
+    test('a present-but-wrong-type storage key is malformed', () {
+      final result = migrator.migrate({...base(), 'storage': 'nope'});
+      expect(_violationPath(result.errorOrNull), '/storage');
+    });
+
+    test('a non-map storage area is malformed', () {
+      final result = migrator.migrate({
+        ...base(),
+        'storage': {'localStorage': 42},
+      });
+      expect(_violationPath(result.errorOrNull), '/storage');
+    });
+
+    test('a cookie missing its identity fields is malformed', () {
+      final result = migrator.migrate({
+        ...base(),
+        'cookies': [
+          {'value': 'v', 'domain': 'shop.example'},
+        ],
+      });
+      expect(_violationPath(result.errorOrNull), '/cookies/name');
+    });
+
+    test('a cookie without a path migrates to the root path', () {
+      final snapshot = migrator.migrate({
+        ...base(),
+        'cookies': [
+          {'name': 'n', 'value': 'v', 'domain': 'shop.example'},
+        ],
+      }).ok;
+      expect(snapshot.cookies.single.path, '/');
     });
   });
 
@@ -82,6 +140,9 @@ void main() {
     });
   });
 }
+
+String? _violationPath(AppFailure? failure) =>
+    failure is BoundaryViolationFailure ? failure.violations.single.path : null;
 
 SessionSnapshot _snapshot(String id) => SessionSnapshot.fromTrusted(
   metadata: SessionMeta.fromTrusted(

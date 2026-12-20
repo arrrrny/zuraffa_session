@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:test/test.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
 import 'support/session_test_x.dart';
@@ -123,6 +124,38 @@ void main() {
       );
       final result = await manager.import(tampered, testContext);
       expect(result.errorOrNull?.code, 'session.malformed');
+      final failure = result.errorOrNull;
+      expect(failure, isA<BoundaryViolationFailure>());
+      expect(
+        (failure! as BoundaryViolationFailure).violations.single.path,
+        '/checksum',
+      );
+    });
+  });
+
+  group('US4 — import reports the validator violations', () {
+    test('an invalid session is rejected with field violations', () async {
+      final storeDir = Directory('${tempDir.path}/store');
+      final manager = SessionManager(port: FileSessionStore(storeDir));
+      final invalid = PortableSession.fromTrusted(
+        id: '',
+        name: 'N',
+        origin: 'https://n.test',
+        createdAt: 1,
+        updatedAt: 2,
+        cookies: const [],
+        storage: const [],
+      );
+      final artifact = const SessionArtifactCodec().encodeSession(invalid);
+
+      final result = await manager.import(artifact, testContext);
+      expect(result.errorOrNull?.code, 'session.invalid');
+      final failure = result.errorOrNull;
+      expect(failure, isA<BoundaryViolationFailure>());
+      expect(
+        (failure! as BoundaryViolationFailure).violations.single.path,
+        '/id',
+      );
     });
   });
 

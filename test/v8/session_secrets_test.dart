@@ -80,6 +80,64 @@ void main() {
     });
   });
 
+  group('AC3 secure store layout and ordering', () {
+    test('the secure mirror lives under <root>/secure', () async {
+      final root = Directory.systemTemp.createTempSync('ses_v8_layout_');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final store = SecureSessionFileStore(
+        root: root,
+        secrets: InMemorySecureStorage(),
+      );
+
+      final saved = await store.save(snapshot(), ZfaContext.root());
+      expect(saved.isOk, isTrue);
+      expect(Directory('${root.path}/secure').existsSync(), isTrue);
+    });
+
+    test('listing is ordered by updatedAt, oldest first', () async {
+      final root = Directory.systemTemp.createTempSync('ses_v8_order_');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final store = SecureSessionFileStore(
+        root: root,
+        secrets: InMemorySecureStorage(),
+      );
+      for (final (id, updatedAt) in [
+        ('m05', 50),
+        ('m04', 40),
+        ('m03', 30),
+        ('m02', 20),
+        ('m01', 10),
+      ]) {
+        await store.save(
+          SessionSnapshot.fromTrusted(
+            metadata: SessionMeta.fromTrusted(
+              id: id,
+              type: 'browser',
+              origin: 'https://example.com',
+              profileId: 'default',
+              createdAt: 1,
+              updatedAt: updatedAt,
+              expiresAt: null,
+            ),
+            cookies: const [],
+            partitions: const [],
+            credentials: const {},
+          ),
+          ZfaContext.root(),
+        );
+      }
+
+      final listed = await store.listAll(ZfaContext.root());
+      expect(listed.ok.map((session) => session.metadata.id), [
+        'm01',
+        'm02',
+        'm03',
+        'm04',
+        'm05',
+      ]);
+    });
+  });
+
   group('AC3 secure persistence round-trips the secret but stores it encrypted', () {
     test(
       'the raw secret is recoverable through the secure port only',
