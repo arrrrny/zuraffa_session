@@ -1,6 +1,6 @@
 name: zuraffa_session
 description: Secure, persistent session management for the Zuraffa ecosystem with encrypted local storage and auth-ready lifecycle hooks.
-version: 8.0.0-dev.59
+version: 8.0.0-dev.60
 homepage: https://zuraffa.com
 
 environment:
@@ -8,7 +8,7 @@ environment:
 
 dependencies:
   crypto: ^3.0.7
-  zorphy_annotation: ^3.9.6
+  zorphy_annotation: ^3.11.0
   zuraffa_core: ^8.0.0-dev.51
 
 dev_dependencies:
@@ -19,8 +19,8 @@ dev_dependencies:
   mutation_test: ^1.8.1
   source_gen: ^4.3.1
   test: ^1.34.0
-  zorphy: ^3.9.6
-  zuraffa_mutation_gate: ^0.12.2
+  zorphy: ^3.11.0
+  zuraffa_mutation_gate: ^0.18.5
 
 repository: https://github.com/arrrrny/zuraffa_session
 issue_tracker: https://github.com/arrrrny/zuraffa_session/issues
@@ -36,4 +36,4 @@ topics:
 # checkouts resolve not-yet-published constraints locally.
 # dependency_overrides are stripped on publish.
 dependency_overrides:
-  xml: 7.1.0
+  xml: 7.2.0
