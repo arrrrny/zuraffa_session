@@ -23,6 +23,18 @@ permissions:
   contents: read
 
 jobs:
+  # The fleet's standardized dart gate (reusable-dart.yml): analyze
+  # (--fatal-infos), format, manifest-check (kernel profile), then the full
+  # suite at the shared-host concurrency cap. Pinned to the zuraffa_ci v1.5.7
+  # commit so an engine release cannot change this repository's gate unnoticed.
+  # Every repo-specific gate below stays alongside it.
+  dart_gate:
+    name: dart_gate (reusable-dart)
+    uses: arrrrny/zuraffa_ci/.github/workflows/reusable-dart.yml@b104cb46db9ba942a1c5b1728276f7532f0b2d0f # v1.5.7
+    with:
+      test-concurrency: 2
+      manifest-profile: kernel
+
   format:
     name: format
     runs-on: ubuntu-latest
