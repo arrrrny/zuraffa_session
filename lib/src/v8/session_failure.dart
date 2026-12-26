@@ -11,7 +11,7 @@ import 'package:zuraffa_core/runtime.dart';
 ///
 /// The at-rest store speaks [AppFailure.storage]; a caller that is not
 /// authenticated gets [AppFailure.unauthenticated] (v8's
-/// `UnauthenticatedFailure`, not v7's `UnauthorizedFailure`); a transport
+/// `UnauthenticatedFailure`, not v7's pre-rename name); a transport
 /// failure gets [AppFailure.network] carrying its finite
 /// [NetworkFailureReason] and the vendor code.
 abstract final class SessionFailures {

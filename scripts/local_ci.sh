@@ -9,14 +9,20 @@
 #   scripts/local_ci.sh --job proof     one job (repeatable/comma-separated)
 #   scripts/local_ci.sh --event push    simulate the push-triggered workflow
 #   scripts/local_ci.sh --json          machine-readable report
+#
+# Standardized engine contract (issue #20): source the canonical guard and
+# let it activate a zuraffa_ci satisfying ZURAFFA_CI_VERSION (^1.5.8 here)
+# instead of hand-rolling the version check.
 set -eu
 PATH="${PUB_CACHE:-$HOME/.pub-cache}/bin:$PATH"
 export PATH
-: "${ZURAFFA_CI_VERSION:=^1.4.0}"
-export ZURAFFA_CI_VERSION
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-if ! zci version --satisfies "$ZURAFFA_CI_VERSION" >/dev/null 2>&1; then
-  echo "local_ci: activating zuraffa_ci $ZURAFFA_CI_VERSION" >&2
-  dart pub global activate zuraffa_ci "$ZURAFFA_CI_VERSION" >&2
-fi
-exec zci --repo "$ROOT" "$@"
+
+: "${ZURAFFA_CI_VERSION:=^1.5.8}"
+export ZURAFFA_CI_VERSION
+
+. "$ROOT/scripts/zci_engine.sh"
+zci_engine_guard || exit 2
+
+cd "$ROOT"
+exec dart pub global run zuraffa_ci:local_ci --repo "$ROOT" "$@"
