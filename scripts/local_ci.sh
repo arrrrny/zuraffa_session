@@ -11,14 +11,14 @@
 #   scripts/local_ci.sh --json          machine-readable report
 #
 # Standardized engine contract (issue #20): source the canonical guard and
-# let it activate a zuraffa_ci satisfying ZURAFFA_CI_VERSION (^1.5.7 here)
+# let it activate a zuraffa_ci satisfying ZURAFFA_CI_VERSION (^1.5.8 here)
 # instead of hand-rolling the version check.
 set -eu
 PATH="${PUB_CACHE:-$HOME/.pub-cache}/bin:$PATH"
 export PATH
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 
-: "${ZURAFFA_CI_VERSION:=^1.5.7}"
+: "${ZURAFFA_CI_VERSION:=^1.5.8}"
 export ZURAFFA_CI_VERSION
 
 . "$ROOT/scripts/zci_engine.sh"
