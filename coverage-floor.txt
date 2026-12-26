@@ -1,0 +1,12 @@
+# coverage-floor.txt — ratchet-only lower bound for lib/ line coverage in arrrrny/zuraffa_session.
+# Tracks arrrrny/zuraffa#2510. Enforced fail-closed by the `coverage` job in
+# .github/workflows/ci.yml: CI exits non-zero when coverage/lcov.info is
+# missing, has total==0 (after excluding generated parts), or falls below the
+# FLOOR below. A rise passes (ratchet-only); equality passes.
+#
+# Measured on ubuntu-latest (Dart 3.14.0) at commit
+# 8e23662b3001e0f66d233e85aba784f4112483e3 on 2026-12-26.
+# Generated parts (*.g.dart, *.zorphy.dart, *.g.theme.dart) are excluded,
+# per issue #19.
+# Measured: 463/542 executable lines in lib/ (generated excluded) = 85.42%
+FLOOR=85.42

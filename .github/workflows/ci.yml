@@ -65,6 +65,78 @@ jobs:
       - name: Run tests
         run: dart test -j 2
 
+  # Coverage floor (issue #19). Measures lib/ line coverage on ubuntu-latest and
+  # fails closed when the lcov is missing, has total==0, or falls below the
+  # generated-excluded floor in coverage-floor.txt (ratchet-only: a rise passes,
+  # equality passes, a drop fails). Generated parts (*.g.dart/*.zorphy.dart/
+  # *.g.theme.dart) are excluded from the totals, matching coverage-floor.txt.
+  coverage:
+    name: coverage floor (fail-closed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      - name: Install dependencies
+        run: dart pub get
+      # Measure lib/ line coverage (issue #19 step 1). -j 2 is the fleet cap.
+      - name: Measure coverage (full suite, lib/)
+        run: |
+          set -euo pipefail
+          dart test --coverage=coverage -j 2
+      # Format the coverage data to lcov. The gate below excludes generated parts
+      # before comparing, so the enforced ratio matches the generated-excluded
+      # floor in coverage-floor.txt (issue #19 step 3).
+      - name: Format coverage to lcov
+        run: |
+          set -euo pipefail
+          dart pub global activate coverage
+          export PATH="$HOME/.pub-cache/bin:$PATH"
+          format_coverage --lcov --in=coverage --out=coverage/lcov.info \
+            --report-on=lib --packages=.dart_tool/package_config.json --check-ignore
+      # Fail-closed ratchet gate. Exit non-zero when the lcov is missing, has
+      # total==0 (after excluding generated), or falls below coverage-floor.txt.
+      # Same logic as the local gate.sh used for TDD.
+      - name: Enforce coverage floor (fail-closed)
+        run: |
+          set -euo pipefail
+          LCOV=coverage/lcov.info
+          FLOOR_FILE=coverage-floor.txt
+          if [ ! -f "$LCOV" ]; then
+            echo "::error::coverage/lcov.info is missing - cannot enforce the coverage floor"
+            exit 1
+          fi
+          if [ ! -f "$FLOOR_FILE" ]; then
+            echo "::error::coverage-floor.txt is missing - cannot enforce the coverage floor"
+            exit 1
+          fi
+          # Sum LF/LH over non-generated records only (lcov uses "KEY:n", no space).
+          COUNTS=$(awk '
+            /^SF:/ { gen = ($0 ~ /\.(g\.dart|zorphy\.dart|g\.theme\.dart)$/); next }
+            gen { if ($0 == "end_of_record") gen = 0; next }
+            /^LF:/ { split($0, a, ":"); lf += a[2] }
+            /^LH:/ { split($0, a, ":"); lh += a[2] }
+            END { printf "%d %d\n", lf+0, lh+0 }
+          ' "$LCOV")
+          LF=${COUNTS% *}
+          LH=${COUNTS#* }
+          if [ "${LF:-0}" -eq 0 ]; then
+            echo "::error::coverage/lcov.info has total==0 (after excluding generated) - nothing measured"
+            exit 1
+          fi
+          FLOOR=$(sed -n 's/^FLOOR=//p' "$FLOOR_FILE" | head -1)
+          if [ -z "$FLOOR" ]; then
+            echo "::error::could not read FLOOR= from coverage-floor.txt"
+            exit 1
+          fi
+          PCT=$(awk -v c="$LH" -v t="$LF" 'BEGIN{printf "%.2f", int(c*10000/t)/100}')
+          echo "coverage: ${LH}/${LF} lib lines (generated excluded) = ${PCT}% (floor ${FLOOR}%)"
+          awk -v p="$PCT" -v f="$FLOOR" 'BEGIN{
+            if (p+0 < f+0) { printf "::error::coverage %s%% is below the floor %s%%\n", p, f; exit 1 }
+            else printf "coverage %s%% meets the floor %s%%\n", p, f
+          }'
+
   api:
     name: api.txt golden is current
     runs-on: ubuntu-latest
