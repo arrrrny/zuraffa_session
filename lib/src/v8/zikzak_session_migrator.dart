@@ -34,7 +34,7 @@ class ZikzakSessionMigrator {
 
   SessionSnapshot _migrate(Map<String, Object?> fixture) {
     final version = fixture['version'];
-    if (version is! int || version > supportedVersion) {
+    if (version is! int || version < 1 || version > supportedVersion) {
       throw SessionFailures.unsupported();
     }
     final id = fixture['id'];
@@ -110,16 +110,32 @@ class ZikzakSessionMigrator {
     if (name is! String || value is! String || domain is! String) {
       throw SessionFailures.malformed('/cookies/name');
     }
+    // Validate every optional field's type explicitly: a present-but-wrong-type
+    // value is structurally invalid (malformed), never a raw cast TypeError.
+    final pathRaw = raw['path'];
+    if (pathRaw != null && pathRaw is! String) {
+      throw SessionFailures.malformed('/cookies/path');
+    }
+    final expiresRaw = raw['expiresAt'];
+    if (expiresRaw != null && expiresRaw is! num) {
+      throw SessionFailures.malformed('/cookies/expiresAt');
+    }
+    final secureRaw = raw['secure'];
+    if (secureRaw != null && secureRaw is! bool) {
+      throw SessionFailures.malformed('/cookies/secure');
+    }
+    final httpOnlyRaw = raw['httpOnly'];
+    if (httpOnlyRaw != null && httpOnlyRaw is! bool) {
+      throw SessionFailures.malformed('/cookies/httpOnly');
+    }
     return CookieRecord.fromTrusted(
       name: name,
       value: value,
       domain: domain,
-      path: (raw['path'] as String?) ?? '/',
-      expiresAt: raw['expiresAt'] == null
-          ? null
-          : (raw['expiresAt'] as num).toInt(),
-      secure: (raw['secure'] as bool?) ?? false,
-      httpOnly: (raw['httpOnly'] as bool?) ?? false,
+      path: pathRaw is String ? pathRaw : '/',
+      expiresAt: expiresRaw is num ? expiresRaw.toInt() : null,
+      secure: secureRaw is bool ? secureRaw : false,
+      httpOnly: httpOnlyRaw is bool ? httpOnlyRaw : false,
     );
   }
 
