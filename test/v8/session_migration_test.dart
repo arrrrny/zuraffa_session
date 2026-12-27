@@ -131,8 +131,12 @@ void main() {
       final result = migrator.migrate({
         ...base(),
         'cookies': [
-          {'name': 'n', 'value': 'v', 'domain': 'shop.example',
-           'expiresAt': 'not-a-number'},
+          {
+            'name': 'n',
+            'value': 'v',
+            'domain': 'shop.example',
+            'expiresAt': 'not-a-number',
+          },
         ],
       });
       expect(result.errorOrNull?.code, SessionFailures.malformedCode);
@@ -154,8 +158,12 @@ void main() {
       final result = migrator.migrate({
         ...base(),
         'cookies': [
-          {'name': 'n', 'value': 'v', 'domain': 'shop.example',
-           'secure': 'yes'},
+          {
+            'name': 'n',
+            'value': 'v',
+            'domain': 'shop.example',
+            'secure': 'yes',
+          },
         ],
       });
       expect(result.errorOrNull?.code, SessionFailures.malformedCode);
@@ -166,8 +174,7 @@ void main() {
       final result = migrator.migrate({
         ...base(),
         'cookies': [
-          {'name': 'n', 'value': 'v', 'domain': 'shop.example',
-           'httpOnly': 1},
+          {'name': 'n', 'value': 'v', 'domain': 'shop.example', 'httpOnly': 1},
         ],
       });
       expect(result.errorOrNull?.code, SessionFailures.malformedCode);
@@ -188,8 +195,15 @@ void main() {
       final snapshot = migrator.migrate({
         ...base(),
         'cookies': [
-          {'name': 'n', 'value': 'v', 'domain': 'shop.example',
-           'path': '/', 'expiresAt': 12345, 'secure': true, 'httpOnly': true},
+          {
+            'name': 'n',
+            'value': 'v',
+            'domain': 'shop.example',
+            'path': '/',
+            'expiresAt': 12345,
+            'secure': true,
+            'httpOnly': true,
+          },
         ],
       }).ok;
       expect(snapshot.cookies.single.expiresAt, 12345);
