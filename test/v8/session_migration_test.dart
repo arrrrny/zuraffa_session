@@ -115,6 +115,104 @@ void main() {
     });
   });
 
+  group('AC4 regression — wrong-typed cookie fields and version < 1 are typed failures, never a raw TypeError', () {
+    final migrator = ZikzakSessionMigrator();
+
+    Map<String, Object?> base() => {
+      'version': 1,
+      'id': 'legacy-1',
+      'origin': 'https://shop.example',
+      'cookies': [
+        {'name': 'n', 'value': 'v', 'domain': 'shop.example'},
+      ],
+    };
+
+    test('wrong-typed expiresAt (String) is malformed, not a TypeError', () {
+      final result = migrator.migrate({
+        ...base(),
+        'cookies': [
+          {
+            'name': 'n',
+            'value': 'v',
+            'domain': 'shop.example',
+            'expiresAt': 'not-a-number',
+          },
+        ],
+      });
+      expect(result.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(_violationPath(result.errorOrNull), '/cookies/expiresAt');
+    });
+
+    test('wrong-typed path (num) is malformed, not a TypeError', () {
+      final result = migrator.migrate({
+        ...base(),
+        'cookies': [
+          {'name': 'n', 'value': 'v', 'domain': 'shop.example', 'path': 7},
+        ],
+      });
+      expect(result.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(_violationPath(result.errorOrNull), '/cookies/path');
+    });
+
+    test('wrong-typed secure (String) is malformed, not a TypeError', () {
+      final result = migrator.migrate({
+        ...base(),
+        'cookies': [
+          {
+            'name': 'n',
+            'value': 'v',
+            'domain': 'shop.example',
+            'secure': 'yes',
+          },
+        ],
+      });
+      expect(result.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(_violationPath(result.errorOrNull), '/cookies/secure');
+    });
+
+    test('wrong-typed httpOnly (num) is malformed, not a TypeError', () {
+      final result = migrator.migrate({
+        ...base(),
+        'cookies': [
+          {'name': 'n', 'value': 'v', 'domain': 'shop.example', 'httpOnly': 1},
+        ],
+      });
+      expect(result.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(_violationPath(result.errorOrNull), '/cookies/httpOnly');
+    });
+
+    test('version 0 is rejected as unsupported', () {
+      final result = migrator.migrate({...base(), 'version': 0});
+      expect(result.errorOrNull?.code, SessionFailures.unsupportedCode);
+    });
+
+    test('version -1 is rejected as unsupported', () {
+      final result = migrator.migrate({...base(), 'version': -1});
+      expect(result.errorOrNull?.code, SessionFailures.unsupportedCode);
+    });
+
+    test('a well-typed cookie with a numeric expiresAt still migrates', () {
+      final snapshot = migrator.migrate({
+        ...base(),
+        'cookies': [
+          {
+            'name': 'n',
+            'value': 'v',
+            'domain': 'shop.example',
+            'path': '/',
+            'expiresAt': 12345,
+            'secure': true,
+            'httpOnly': true,
+          },
+        ],
+      }).ok;
+      expect(snapshot.cookies.single.expiresAt, 12345);
+      expect(snapshot.cookies.single.path, '/');
+      expect(snapshot.cookies.single.secure, isTrue);
+      expect(snapshot.cookies.single.httpOnly, isTrue);
+    });
+  });
+
   group('AC4 mock backend — ZfaStore + MockScenarioPolicy', () {
     test(
       'nominal policy stores and queries through a ZfaStore partition',
