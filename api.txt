@@ -77,6 +77,10 @@ package:zuraffa_session/zuraffa_session.dart:
     value (getter: String)
   BrowserCoreSessionAdapter (class extends _BaseSessionAdapter):
     new (constructor: BrowserCoreSessionAdapter Function({required SessionStorePort backend}))
+    clear (method: Future<Result<void, AppFailure>> Function(String, ZfaContext))
+    persist (method: Future<Result<void, AppFailure>> Function(SessionSnapshot, ZfaContext))
+    restore (method: Future<Result<SessionSnapshot?, AppFailure>> Function(String, ZfaContext))
+    sessions (method: Future<Result<List<SessionMeta>, AppFailure>> Function(ZfaContext, {String? profile}))
   CookieEntry (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     descriptor (static const getter: ZorphyValueDescriptor<CookieEntry>)
     domainPointer (static const getter: String = '/domain')
@@ -193,6 +197,10 @@ package:zuraffa_session/zuraffa_session.dart:
     save (method: Future<Result<void, AppFailure>> Function(PortableSession, ZfaContext))
   HttpSessionAdapter (class extends _BaseSessionAdapter):
     new (constructor: HttpSessionAdapter Function({required SessionStorePort backend}))
+    clear (method: Future<Result<void, AppFailure>> Function(String, ZfaContext))
+    persist (method: Future<Result<void, AppFailure>> Function(SessionSnapshot, ZfaContext))
+    restore (method: Future<Result<SessionSnapshot?, AppFailure>> Function(String, ZfaContext))
+    sessions (method: Future<Result<List<SessionMeta>, AppFailure>> Function(ZfaContext, {String? profile}))
   ImportSessionUseCase (class extends Object):
     new (constructor: ImportSessionUseCase Function(SessionPort, SessionValidator))
     call (method: Future<Result<PortableSession, AppFailure>> Function(PortableSessionArtifact, ZfaContext))
@@ -462,11 +470,13 @@ package:zuraffa_session/zuraffa_session.dart:
     single (static method: SessionMeta Function({int depth = 0, int seed = 0}))
   SessionModule (class extends ZfaModule, final):
     new (constructor: SessionModule Function({required SecureStoragePort secrets, required Directory storeDir}))
+    dependsOn (getter: Set<String>)
     id (getter: String)
     lastStopError (getter: AppFailure?)
     scope (getter: SessionScope?)
     secrets (getter: SecureStoragePort)
     storeDir (getter: Directory)
+    configure (method: void Function(ZfaBootstrapBuilder))
     registerDescriptors (method: void Function(ZfaTypeRegistry))
     start (method: Future<Result<void, AppFailure>> Function(ZfaContext))
     stop (method: Future<void> Function())
@@ -716,6 +726,10 @@ package:zuraffa_session/zuraffa_session.dart:
     single (static method: StorageRecord Function({int depth = 0, int seed = 0}))
   WebViewSessionAdapter (class extends _BaseSessionAdapter):
     new (constructor: WebViewSessionAdapter Function({required SessionStorePort backend}))
+    clear (method: Future<Result<void, AppFailure>> Function(String, ZfaContext))
+    persist (method: Future<Result<void, AppFailure>> Function(SessionSnapshot, ZfaContext))
+    restore (method: Future<Result<SessionSnapshot?, AppFailure>> Function(String, ZfaContext))
+    sessions (method: Future<Result<List<SessionMeta>, AppFailure>> Function(ZfaContext, {String? profile}))
   ZikzakSessionMigrator (class extends Object):
     supportedVersion (static const getter: int = 1)
     new (const constructor: ZikzakSessionMigrator Function())
@@ -761,6 +775,7 @@ package:zorphy_annotation/src/zorphy_field.dart (^3.11.4):
 package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.11.4):
   ZorphyWireMode (referenced)
 package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.51):
+  ZfaBootstrapBuilder (referenced)
   ZfaModule (referenced)
 package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.51):
   ZfaTypeRegistry (referenced)
