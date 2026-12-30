@@ -1,0 +1,40 @@
+name: mutation
+
+# One daily full-scope sweep with its reports, off the pull-request path. The
+# 100% gate: a survivor fails the job.
+on:
+  schedule:
+    - cron: '16 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  mutation:
+    name: mutation gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      - name: Install dependencies
+        run: dart pub get
+      - name: Sweep and grade the full scope
+        run: |
+          set -euo pipefail
+          mkdir -p mutation-out
+          ./scripts/mutation_gate.sh --run mutation-scope.xml --out mutation-out
+      - name: Upload mutation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mutation-out
+          path: mutation-out
+          if-no-files-found: ignore
