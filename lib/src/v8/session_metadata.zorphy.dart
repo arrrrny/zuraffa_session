@@ -295,7 +295,7 @@ abstract interface class SessionMetaCopyWith {
     String? profileId,
     int? createdAt,
     int? updatedAt,
-    int? expiresAt,
+    Object? expiresAt = _sentinel,
   });
 }
 

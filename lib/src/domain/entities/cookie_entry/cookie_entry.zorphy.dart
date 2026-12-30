@@ -290,7 +290,7 @@ abstract interface class CookieEntryCopyWith {
     String? value,
     String? domain,
     String? path,
-    int? expiresAt,
+    Object? expiresAt = _sentinel,
     bool? secure,
     bool? httpOnly,
   });

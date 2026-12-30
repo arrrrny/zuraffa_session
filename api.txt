@@ -109,7 +109,7 @@ package:zuraffa_session/zuraffa_session.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   CookieEntryCopyWith (class extends Object, abstract, interface):
-    call (method: CookieEntry Function({String? domain, int? expiresAt, bool? httpOnly, String? name, String? path, bool? secure, String? value}))
+    call (method: CookieEntry Function({String? domain, Object? expiresAt, bool? httpOnly, String? name, String? path, bool? secure, String? value}))
   CookieEntryFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<CookieEntry, Object?>>)
     domain (static const getter: ZorphyField<CookieEntry, String>)
@@ -160,7 +160,7 @@ package:zuraffa_session/zuraffa_session.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   CookieRecordCopyWith (class extends Object, abstract, interface):
-    call (method: CookieRecord Function({String? domain, int? expiresAt, bool? httpOnly, String? name, String? path, bool? secure, String? value}))
+    call (method: CookieRecord Function({String? domain, Object? expiresAt, bool? httpOnly, String? name, String? path, bool? secure, String? value}))
   CookieRecordFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<CookieRecord, Object?>>)
     domain (static const getter: ZorphyField<CookieRecord, String>)
@@ -445,7 +445,7 @@ package:zuraffa_session/zuraffa_session.dart:
     toString (method: String Function())
     toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
   SessionMetaCopyWith (class extends Object, abstract, interface):
-    call (method: SessionMeta Function({int? createdAt, int? expiresAt, String? id, String? origin, String? profileId, String? type, int? updatedAt}))
+    call (method: SessionMeta Function({int? createdAt, Object? expiresAt, String? id, String? origin, String? profileId, String? type, int? updatedAt}))
   SessionMetaFields (class extends Object, abstract, final):
     all (static getter: List<ZorphyField<SessionMeta, Object?>>)
     createdAt (static const getter: ZorphyField<SessionMeta, int>)
@@ -756,36 +756,36 @@ dart:core:
   int (referenced)
 dart:io:
   Directory (referenced)
-package:zorphy_annotation/src/archetype_bases.dart (^3.11.4):
+package:zorphy_annotation/src/archetype_bases.dart (^3.11.8):
   ZorphyBoundedWireEncodable (referenced)
   ZorphyEntityBase (referenced)
   ZorphyValueBase (referenced)
-package:zorphy_annotation/src/boundary.dart (^3.11.4):
+package:zorphy_annotation/src/boundary.dart (^3.11.8):
   ZorphyBoundaryResult (referenced)
-package:zorphy_annotation/src/lens.dart (^3.11.4):
+package:zorphy_annotation/src/lens.dart (^3.11.8):
   ZorphyLens (referenced)
-package:zorphy_annotation/src/patch.dart (^3.11.4):
+package:zorphy_annotation/src/patch.dart (^3.11.8):
   PatchValue (referenced)
   ZorphyPatch (referenced)
-package:zorphy_annotation/src/zorphy_entity_descriptor.dart (^3.11.4):
+package:zorphy_annotation/src/zorphy_entity_descriptor.dart (^3.11.8):
   ZorphySingleKeyDescriptor (referenced)
   ZorphyValueDescriptor (referenced)
-package:zorphy_annotation/src/zorphy_field.dart (^3.11.4):
+package:zorphy_annotation/src/zorphy_field.dart (^3.11.8):
   ZorphyField (referenced)
-package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.11.4):
+package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.11.8):
   ZorphyWireMode (referenced)
-package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.51):
+package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.72):
   ZfaBootstrapBuilder (referenced)
   ZfaModule (referenced)
-package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.51):
+package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.72):
   ZfaTypeRegistry (referenced)
-package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.51):
+package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.72):
   ZfaContext (referenced)
-package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.51):
+package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.72):
   AppFailure (referenced)
-package:zuraffa_core/src/runtime/failure/network_failure_reason.dart (^8.0.0-dev.51):
+package:zuraffa_core/src/runtime/failure/network_failure_reason.dart (^8.0.0-dev.72):
   NetworkFailureReason (referenced)
-package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.51):
+package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.72):
   Result (referenced)
-package:zuraffa_core/src/runtime/service/zfa_services.dart (^8.0.0-dev.51):
+package:zuraffa_core/src/runtime/service/zfa_services.dart (^8.0.0-dev.72):
   SecureCredentialService (referenced)
