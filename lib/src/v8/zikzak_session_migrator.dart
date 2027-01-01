@@ -38,9 +38,12 @@ class ZikzakSessionMigrator {
       throw SessionFailures.unsupported();
     }
     final id = fixture['id'];
-    final origin = fixture['origin'];
-    if (id is! String || id.isEmpty || origin is! String || origin.isEmpty) {
+    if (id is! String || id.isEmpty) {
       throw SessionFailures.malformed('/id');
+    }
+    final origin = fixture['origin'];
+    if (origin is! String || origin.isEmpty) {
+      throw SessionFailures.malformed('/origin');
     }
 
     final cookies = <CookieRecord>[];
@@ -69,14 +72,15 @@ class ZikzakSessionMigrator {
         if (area is! String || value is! Map) {
           throw SessionFailures.malformed('/storage');
         }
-        final entries = value.entries
-            .map(
-              (e) => StorageRecord.fromTrusted(
-                key: '${e.key}',
-                value: '${e.value}',
-              ),
-            )
-            .toList();
+        final entries = value.entries.map((e) {
+          if (e.key is! String || e.value is! String) {
+            throw SessionFailures.malformed('/storage');
+          }
+          return StorageRecord.fromTrusted(
+            key: e.key as String,
+            value: e.value as String,
+          );
+        }).toList();
         partitions.add(
           StoragePartition.fromTrusted(
             area: area,
@@ -105,10 +109,16 @@ class ZikzakSessionMigrator {
 
   CookieRecord _cookie(Map<String, Object?> raw) {
     final name = raw['name'];
-    final value = raw['value'];
-    final domain = raw['domain'];
-    if (name is! String || value is! String || domain is! String) {
+    if (name is! String) {
       throw SessionFailures.malformed('/cookies/name');
+    }
+    final value = raw['value'];
+    if (value is! String) {
+      throw SessionFailures.malformed('/cookies/value');
+    }
+    final domain = raw['domain'];
+    if (domain is! String) {
+      throw SessionFailures.malformed('/cookies/domain');
     }
     // Validate every optional field's type explicitly: a present-but-wrong-type
     // value is structurally invalid (malformed), never a raw cast TypeError.
