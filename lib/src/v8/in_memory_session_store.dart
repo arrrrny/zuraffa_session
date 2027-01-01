@@ -49,14 +49,14 @@ class InMemorySessionStore implements SessionStorePort {
       });
 
   @override
-  Future<Result<List<SessionSnapshot>, AppFailure>> listAll(
-    ZfaContext context,
-  ) => sessionGuard(context, () async {
-    final live = _entries.values
-        .where((s) => !s.metadata.isExpired())
-        .where((s) => !_corrupt.contains(s.metadata.id))
-        .toList();
-    live.sort((a, b) => a.metadata.updatedAt.compareTo(b.metadata.updatedAt));
-    return live;
-  });
+  Future<Result<List<SessionMeta>, AppFailure>> listAll(ZfaContext context) =>
+      sessionGuard(context, () async {
+        final live = _entries.values
+            .where((s) => !s.metadata.isExpired())
+            .where((s) => !_corrupt.contains(s.metadata.id))
+            .map((s) => s.metadata)
+            .toList();
+        live.sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
+        return live;
+      });
 }

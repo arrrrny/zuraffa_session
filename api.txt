@@ -206,7 +206,7 @@ package:zuraffa_session/zuraffa_session.dart:
     new (constructor: InMemorySessionStore Function())
     corrupt (method: void Function(String))
     delete (method: Future<Result<bool, AppFailure>> Function(String, ZfaContext))
-    listAll (method: Future<Result<List<SessionSnapshot>, AppFailure>> Function(ZfaContext))
+    listAll (method: Future<Result<List<SessionMeta>, AppFailure>> Function(ZfaContext))
     load (method: Future<Result<SessionSnapshot?, AppFailure>> Function(String, ZfaContext))
     save (method: Future<Result<void, AppFailure>> Function(SessionSnapshot, ZfaContext))
   MockCrashAfterScenario (class extends MockScenarioPolicy, final):
@@ -222,7 +222,7 @@ package:zuraffa_session/zuraffa_session.dart:
     metadataDocuments (getter: List<PortableSession>)
     corrupt (method: void Function(String))
     delete (method: Future<Result<bool, AppFailure>> Function(String, ZfaContext))
-    listAll (method: Future<Result<List<SessionSnapshot>, AppFailure>> Function(ZfaContext))
+    listAll (method: Future<Result<List<SessionMeta>, AppFailure>> Function(ZfaContext))
     load (method: Future<Result<SessionSnapshot?, AppFailure>> Function(String, ZfaContext))
     save (method: Future<Result<void, AppFailure>> Function(SessionSnapshot, ZfaContext))
   PortableSession (class extends Object implements ZorphyEntityBase<String>, ZorphyBoundedWireEncodable, final):
@@ -358,7 +358,7 @@ package:zuraffa_session/zuraffa_session.dart:
     root (getter: Directory)
     secrets (getter: SecureStoragePort)
     delete (method: Future<Result<bool, AppFailure>> Function(String, ZfaContext))
-    listAll (method: Future<Result<List<SessionSnapshot>, AppFailure>> Function(ZfaContext))
+    listAll (method: Future<Result<List<SessionMeta>, AppFailure>> Function(ZfaContext))
     load (method: Future<Result<SessionSnapshot?, AppFailure>> Function(String, ZfaContext))
     save (method: Future<Result<void, AppFailure>> Function(SessionSnapshot, ZfaContext))
   SecureSessionService (class extends Object):
@@ -534,7 +534,7 @@ package:zuraffa_session/zuraffa_session.dart:
   SessionStorePort (class extends Object, abstract):
     new (constructor: SessionStorePort Function())
     delete (method: Future<Result<bool, AppFailure>> Function(String, ZfaContext))
-    listAll (method: Future<Result<List<SessionSnapshot>, AppFailure>> Function(ZfaContext))
+    listAll (method: Future<Result<List<SessionMeta>, AppFailure>> Function(ZfaContext))
     load (method: Future<Result<SessionSnapshot?, AppFailure>> Function(String, ZfaContext))
     save (method: Future<Result<void, AppFailure>> Function(SessionSnapshot, ZfaContext))
   SessionTelemetry (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):

@@ -128,13 +128,62 @@ void main() {
       }
 
       final listed = await store.listAll(ZfaContext.root());
-      expect(listed.ok.map((session) => session.metadata.id), [
+      expect(listed.ok.map((meta) => meta.id), [
         'm01',
         'm02',
         'm03',
         'm04',
         'm05',
       ]);
+    });
+  });
+
+  group('AC3 listAll is metadata-only on every store', () {
+    test('listAll returns metadata only and never carries secrets', () async {
+      final root = Directory.systemTemp.createTempSync('ses_v8_list_');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final stores = <SessionStorePort>[
+        InMemorySessionStore(),
+        SecureSessionFileStore(root: root, secrets: InMemorySecureStorage()),
+      ];
+      for (final store in stores) {
+        await store.save(snapshot(), ZfaContext.root());
+        final listed = await store.listAll(ZfaContext.root());
+        expect(listed.isOk, isTrue);
+        final encoded = jsonEncode(listed.ok.map((m) => m.toWire()).toList());
+        expect(encoded, isNot(contains('secret')));
+        expect(listed.ok.single.id, 's1');
+      }
+    });
+
+    test('listAll skips expired and corrupt entries', () async {
+      final store = InMemorySessionStore();
+      await store.save(snapshot(), ZfaContext.root());
+      await store.save(
+        SessionSnapshot.fromTrusted(
+          metadata: SessionMeta.fromTrusted(
+            id: 'gone',
+            type: 'browser',
+            origin: 'https://gone.example',
+            profileId: 'default',
+            createdAt: 1,
+            updatedAt: 3,
+            expiresAt: DateTime.now().millisecondsSinceEpoch - 1000,
+          ),
+          cookies: const [],
+          partitions: const [],
+          credentials: const {},
+        ),
+        ZfaContext.root(),
+      );
+      store.corrupt('corrupt-id');
+
+      final listed = await store.listAll(ZfaContext.root());
+      expect(listed.isOk, isTrue);
+      final ids = listed.ok.map((m) => m.id).toList();
+      expect(ids, isNot(contains('gone')));
+      expect(ids, isNot(contains('corrupt-id')));
+      expect(ids, contains('s1'));
     });
   });
 

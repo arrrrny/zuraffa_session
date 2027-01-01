@@ -52,11 +52,8 @@ class SecureSessionService {
   }) async {
     final all = await _store.listAll(context);
     return all.fold<Result<List<SessionMeta>, AppFailure>>(
-      (snapshots) => Ok<List<SessionMeta>, AppFailure>(
-        snapshots
-            .where((s) => profile == null || s.metadata.profileId == profile)
-            .map((s) => s.metadata)
-            .toList(),
+      (metas) => Ok<List<SessionMeta>, AppFailure>(
+        metas.where((m) => profile == null || m.profileId == profile).toList(),
       ),
       (failure) => Err<List<SessionMeta>, AppFailure>(failure),
     );

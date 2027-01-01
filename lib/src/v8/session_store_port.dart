@@ -1,5 +1,6 @@
 import 'package:zuraffa_core/runtime.dart';
 
+import 'session_metadata.dart';
 import 'session_snapshot.dart';
 
 /// The secure persistence seam for full session snapshots (SES-V8-000).
@@ -32,7 +33,7 @@ abstract class SessionStorePort {
   /// Deletes the snapshot at [id]; returns whether one was removed.
   Future<Result<bool, AppFailure>> delete(String id, ZfaContext context);
 
-  /// Lists non-sensitive metadata for [profile], skipping expired/corrupt
+  /// Lists non-sensitive metadata, skipping expired/corrupt
   /// entries (they never take the rest down — AC2).
-  Future<Result<List<SessionSnapshot>, AppFailure>> listAll(ZfaContext context);
+  Future<Result<List<SessionMeta>, AppFailure>> listAll(ZfaContext context);
 }
