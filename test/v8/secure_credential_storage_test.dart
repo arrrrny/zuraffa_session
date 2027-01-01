@@ -70,8 +70,9 @@ void main() {
 
   test('a non-encodable map is a typed Err, never a throw', () async {
     final storage = SecureCredentialStorage(_FakeCredentialService());
-    final written =
-        await storage.write('session:SECRET-ID', {'when': DateTime(2026)});
+    final written = await storage.write('session:SECRET-ID', {
+      'when': DateTime(2026),
+    });
     expect(written.isErr, isTrue, reason: 'write keeps the Result contract');
     expect(written.errorOrNull?.code, 'session.backend');
     expect(
