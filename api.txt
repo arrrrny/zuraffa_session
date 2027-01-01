@@ -467,9 +467,10 @@ package:zuraffa_session/zuraffa_session.dart:
     maybeSingle (static method: SessionMeta? Function({int depth = 0, int seed = 0}))
     single (static method: SessionMeta Function({int depth = 0, int seed = 0}))
   SessionModule (class extends ZfaModule, final):
-    new (constructor: SessionModule Function({required SecureStoragePort secrets, required Directory storeDir}))
+    new (constructor: SessionModule Function({void Function(String)? onReadError, required SecureStoragePort secrets, required Directory storeDir}))
     id (getter: String)
     lastStopError (getter: AppFailure?)
+    onReadError (getter: void Function(String)?)
     scope (getter: SessionScope?)
     secrets (getter: SecureStoragePort)
     storeDir (getter: Directory)
@@ -483,7 +484,7 @@ package:zuraffa_session/zuraffa_session.dart:
     load (method: Future<Result<PortableSession?, AppFailure>> Function(String, ZfaContext))
     save (method: Future<Result<void, AppFailure>> Function(PortableSession, ZfaContext))
   SessionScope (class extends Object):
-    new (constructor: SessionScope Function({required SecureStoragePort secrets, required Directory storeDir}))
+    new (constructor: SessionScope Function({void Function(String)? onReadError, required SecureStoragePort secrets, required Directory storeDir}))
     manager (getter: SessionManager)
     manager= (setter: SessionManager)
     port (getter: SessionPort)

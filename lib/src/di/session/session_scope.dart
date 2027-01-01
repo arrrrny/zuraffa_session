@@ -19,7 +19,8 @@ class SessionScope {
   SessionScope({
     required Directory storeDir,
     required SecureStoragePort secrets,
-  }) : port = FileSessionStore(storeDir),
+    void Function(String message)? onReadError,
+  }) : port = FileSessionStore(storeDir, onReadError: onReadError),
        secureStore = SecureSessionFileStore(root: storeDir, secrets: secrets),
        secrets = secrets {
     manager = SessionManager(port: port);
