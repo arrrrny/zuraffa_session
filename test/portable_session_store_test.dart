@@ -353,6 +353,46 @@ void main() {
       expect(await store.listOk(), hasLength(1));
       expect((await store.loadOk('dup'))!.name, 'Second');
     });
+
+    test(
+      'concurrent saves of the same id all succeed and leave one complete session',
+      () async {
+        for (var i = 0; i < 20; i++) {
+          final a = sessionFor('same', 'A$i', 'https://a.test');
+          final b = sessionFor('same', 'B$i', 'https://b.test');
+          final results = await Future.wait([
+            store.save(a, testContext),
+            store.save(b, testContext),
+          ]);
+          expect(
+            results.every((r) => r.isOk),
+            isTrue,
+            reason: 'iteration $i: concurrent saves of one id must all succeed',
+          );
+
+          final loaded = await store.loadOk('same');
+          expect(loaded, isNotNull);
+          expect(
+            loaded!.name == 'A$i' || loaded.name == 'B$i',
+            isTrue,
+            reason: 'iteration $i: the stored session must be one of the two',
+          );
+          expect(loaded.cookies, hasLength(1));
+          expect(loaded.storage, hasLength(2));
+        }
+
+        // No temp files may remain: every save cleans up after itself.
+        final sessions = Directory('${storeDir.path}/sessions');
+        final leftovers = <String>[];
+        await for (final entity in sessions.list(recursive: true)) {
+          if (entity is File && entity.path.endsWith('.tmp')) {
+            leftovers.add(entity.path);
+          }
+        }
+        expect(leftovers, isEmpty,
+            reason: 'no .tmp temp files left behind after concurrent saves');
+      },
+    );
   });
 }
 
