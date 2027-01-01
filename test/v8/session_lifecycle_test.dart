@@ -158,10 +158,7 @@ void main() {
       await store.save(_snapshot('newer', updatedAt: 20), ZfaContext.root());
       await store.save(_snapshot('older', updatedAt: 10), ZfaContext.root());
       final listed = await store.listAll(ZfaContext.root());
-      expect(listed.ok.map((session) => session.metadata.id), [
-        'older',
-        'newer',
-      ]);
+      expect(listed.ok.map((meta) => meta.id), ['older', 'newer']);
     });
 
     test('expiry is inclusive of the expiry instant', () {
