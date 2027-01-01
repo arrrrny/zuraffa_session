@@ -37,6 +37,27 @@ abstract class SecureStoragePort {
       const Ok<void, AppFailure>(null);
 }
 
+/// Deep-copies an envelope value so nested maps and lists cannot alias the
+/// source: maps become new `Map<String, Object?>`s and lists new lists, with
+/// every nested level copied; other values (strings, numbers, nulls) are
+/// immutable and returned as-is.
+Object? _copyEnvelopeValue(Object? value) {
+  if (value is Map) {
+    return <String, Object?>{
+      for (final entry in value.entries)
+        entry.key as String: _copyEnvelopeValue(entry.value),
+    };
+  }
+  if (value is List) {
+    return value.map(_copyEnvelopeValue).toList();
+  }
+  return value;
+}
+
+/// Deep-copies an envelope `Map<String, Object?>` for storage or hand-off.
+Map<String, Object?> _copyEnvelope(Map<String, Object?> value) =>
+    _copyEnvelopeValue(value)! as Map<String, Object?>;
+
 /// Volatile [SecureStoragePort] for tests and the deterministic mock backend.
 ///
 /// Values are copied on write and read so a caller cannot mutate stored state
@@ -49,7 +70,7 @@ class InMemorySecureStorage implements SecureStoragePort {
     String key,
     Map<String, Object?> value,
   ) async {
-    _values[key] = Map<String, Object?>.from(value);
+    _values[key] = _copyEnvelope(value);
     return const Ok<void, AppFailure>(null);
   }
 
@@ -57,7 +78,7 @@ class InMemorySecureStorage implements SecureStoragePort {
   Future<Result<Map<String, Object?>?, AppFailure>> read(String key) async {
     final value = _values[key];
     return Ok<Map<String, Object?>?, AppFailure>(
-      value == null ? null : Map<String, Object?>.from(value),
+      value == null ? null : _copyEnvelope(value),
     );
   }
 
@@ -84,8 +105,8 @@ final class SecureCredentialStorage implements SecureStoragePort {
   /// The platform-backed credential store this seam delegates to.
   final SecureCredentialService credentials;
 
-  static AppFailure _corrupt(String key) => AppFailure.storage(
-    message: 'The stored session envelope for "$key" is corrupt.',
+  static AppFailure _corrupt() => AppFailure.storage(
+    message: 'The stored session envelope is corrupt.',
     code: 'session.backend',
   );
 
@@ -100,7 +121,7 @@ final class SecureCredentialStorage implements SecureStoragePort {
     } on JsonUnsupportedObjectError {
       return Err<void, AppFailure>(
         AppFailure.storage(
-          message: 'The session envelope for "$key" is not encodable.',
+          message: 'The session envelope is not encodable.',
           code: 'session.backend',
         ),
       );
@@ -121,11 +142,11 @@ final class SecureCredentialStorage implements SecureStoragePort {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, Object?>) {
-        return Err<Map<String, Object?>?, AppFailure>(_corrupt(key));
+        return Err<Map<String, Object?>?, AppFailure>(_corrupt());
       }
       return Ok<Map<String, Object?>?, AppFailure>(decoded);
     } on FormatException {
-      return Err<Map<String, Object?>?, AppFailure>(_corrupt(key));
+      return Err<Map<String, Object?>?, AppFailure>(_corrupt());
     }
   }
 
