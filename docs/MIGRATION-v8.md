@@ -37,7 +37,7 @@ The v8 ports live under `lib/src/v8` and are exported from
   encrypted-at-rest form.
 - `SessionStorePort` with `InMemorySessionStore` and `SecureSessionFileStore`
   (the latter writes secrets through a `SecureStoragePort`).
-- `SessionService` — save/load/logout/list with `ZfaContext` cancellation, lazy
+- `SecureSessionService` — save/load/logout/list with `ZfaContext` cancellation, lazy
   expiry (expired reads as not-found) and per-profile isolation.
 - `SessionContract` with `HttpSessionAdapter`, `BrowserCoreSessionAdapter`,
   `WebViewSessionAdapter` — one contract, three transports.
@@ -52,7 +52,7 @@ The v8 ports live under `lib/src/v8` and are exported from
 
 ```dart
 final store = SecureSessionFileStore(root: dir, secrets: InMemorySecureStorage());
-final service = SessionService(store: store);
+final service = SecureSessionService(store: store);
 await service.save(snapshot, ctx: ZfaContext.root());
 final restored = await service.load(id, ctx: ZfaContext.root());
 ```

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:zorphy_annotation/zorphy_annotation.dart';
-import 'package:zuraffa_core/runtime.dart' hide SessionService;
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
 void _expect(bool condition, String message) {
@@ -929,7 +929,7 @@ Future<void> _runReq07() async {
       root: dir,
       secrets: sharedSecrets,
     );
-    final service = SessionService(store: secureStore);
+    final service = SecureSessionService(store: secureStore);
 
     _expect((await service.save(snapA, context)).isOk, 'service.save snapA');
     _expect((await service.save(snapB, context)).isOk, 'service.save snapB');
@@ -982,11 +982,11 @@ Future<void> _runReq07() async {
       workList.isOk &&
           workList.valueOrNull!.length == 1 &&
           workList.valueOrNull!.first.id == 'sec-a',
-      'SessionService.list filters by profileId',
+      'SecureSessionService.list filters by profileId',
     );
     _expect(
       (await service.logout('sec-a', context)).isOk,
-      'SessionService.logout succeeds',
+      'SecureSessionService.logout succeeds',
     );
     _expect(
       (await service.load('sec-a', context)).valueOrNull == null,
