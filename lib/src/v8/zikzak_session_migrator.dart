@@ -117,8 +117,7 @@ class ZikzakSessionMigrator {
       throw SessionFailures.malformed('/cookies/path');
     }
     final expiresRaw = raw['expiresAt'];
-    if (expiresRaw != null &&
-        (expiresRaw is! num || !expiresRaw.isFinite)) {
+    if (expiresRaw != null && (expiresRaw is! num || !expiresRaw.isFinite)) {
       throw SessionFailures.malformed('/cookies/expiresAt');
     }
     final secureRaw = raw['secure'];
