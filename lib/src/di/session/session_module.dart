@@ -24,7 +24,11 @@ import 'session_scope.dart';
 /// final sessions = module.scope?.port;
 /// ```
 final class SessionModule extends ZfaModule {
-  SessionModule({required this.storeDir, required this.secrets});
+  SessionModule({
+    required this.storeDir,
+    required this.secrets,
+    this.onReadError,
+  });
 
   /// Root directory holding the file-backed session store.
   final Directory storeDir;
@@ -37,6 +41,10 @@ final class SessionModule extends ZfaModule {
   /// `InMemorySecureStorage` is only a deterministic test double whose
   /// envelopes vanish on restart.
   final SecureStoragePort secrets;
+
+  /// Receives every session file the file-backed store skipped as corrupt
+  /// or unreadable; `null` (default) drops the report silently.
+  final void Function(String message)? onReadError;
 
   SessionScope? _scope;
   bool _stopped = false;
@@ -88,7 +96,11 @@ final class SessionModule extends ZfaModule {
         ),
       );
     }
-    _scope = SessionScope(storeDir: storeDir, secrets: secrets);
+    _scope = SessionScope(
+      storeDir: storeDir,
+      secrets: secrets,
+      onReadError: onReadError,
+    );
     return const Ok<void, AppFailure>(null);
   }
 

@@ -133,6 +133,50 @@ void main() {
     expect(secrets.closes, 1, reason: 'the failing close is not retried');
   });
 
+  test(
+    'a corrupt session file is reported through the module onReadError sink',
+    () async {
+      final readErrors = <String>[];
+      final module = SessionModule(
+        storeDir: tempDir,
+        secrets: InMemorySecureStorage(),
+        onReadError: readErrors.add,
+      );
+      expect((await module.start(testContext)).isOk, isTrue);
+      await File('${tempDir.path}/sessions/bad.json').writeAsString('{ nope');
+      final listed = await module.scope!.port.list(testContext);
+      expect(listed.valueOrNull, isEmpty);
+      expect(readErrors.single, contains('bad'));
+      await module.stop();
+    },
+  );
+
+  test('a store without corrupt files never calls onReadError', () async {
+    final readErrors = <String>[];
+    final module = SessionModule(
+      storeDir: tempDir,
+      secrets: InMemorySecureStorage(),
+      onReadError: readErrors.add,
+    );
+    expect((await module.start(testContext)).isOk, isTrue);
+    final session = PortableSession.fromTrusted(
+      id: 'clean1',
+      name: 'Clean One',
+      origin: 'https://clean.test',
+      createdAt: 1,
+      updatedAt: 2,
+      cookies: const [],
+      storage: const [],
+    );
+    await module.scope!.port.saveOk(session);
+    expect(
+      (await module.scope!.port.list(testContext)).valueOrNull,
+      hasLength(1),
+    );
+    expect(readErrors, isEmpty);
+    await module.stop();
+  });
+
   test('stop closes the secrets seam after a failed start', () async {
     final blocker = File('${tempDir.path}/blocker');
     await blocker.writeAsString('block the store');

@@ -113,7 +113,7 @@ canonicalized.
 ## Design
 
 - **`SessionModule`** — the `ZfaModule` composition unit (`id: 'zuraffa_session'`): registers the entity descriptors, opens the file-backed store on `start`, releases the scope on an idempotent `stop`.
-- **`SessionScope`** — the typed, constructor-injected root: the `SessionPort`, the secure store, the `SessionManager` facade and the `SessionService`.
+- **`SessionScope`** — the typed, constructor-injected root: the `SessionPort`, the secure store, the `SessionManager` facade and the `SecureSessionService`.
 - **`SessionManager`** — the consumer-facing facade over the store and transport: `save`/`load`/`list`/`delete`, plus `export`/`import` for moving sessions across consumers. Validates and normalizes on save; verifies integrity on import.
 - **`SessionPort`** — the general contract (`save`/`load`/`list`/`delete`), independent of browser or filesystem internals. When Zuraffa ships its own generic session interface, this port becomes one adapter of it.
 - **`FileSessionStore`** — one JSON file per session under `<storeDir>/sessions/`: self-contained, copyable, relocatable units. Atomic writes (tmp + rename) so a mid-write crash never leaves a half-session; corrupt files are skipped and reported without affecting other sessions.
