@@ -5,6 +5,7 @@ import '../domain/entities/portable_session/portable_session.dart';
 import '../session_guard.dart';
 import 'in_memory_session_store.dart';
 import 'session_failure.dart';
+import 'session_metadata.dart';
 import 'session_snapshot.dart';
 import 'session_store_port.dart';
 
@@ -97,9 +98,8 @@ class MockSessionBackend implements SessionStorePort {
       });
 
   @override
-  Future<Result<List<SessionSnapshot>, AppFailure>> listAll(
-    ZfaContext context,
-  ) => _delegate.listAll(context);
+  Future<Result<List<SessionMeta>, AppFailure>> listAll(ZfaContext context) =>
+      _delegate.listAll(context);
 
   void corrupt(String id) => _delegate.corrupt(id);
 

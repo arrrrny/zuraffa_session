@@ -7,7 +7,6 @@ import 'package:zuraffa_core/runtime.dart';
 import '../session_guard.dart';
 import 'secure_storage_port.dart';
 import 'session_failure.dart';
-import 'session_material.dart';
 import 'session_metadata.dart';
 import 'session_snapshot.dart';
 import 'session_store_port.dart';
@@ -107,14 +106,14 @@ class SecureSessionFileStore implements SessionStorePort {
       });
 
   @override
-  Future<Result<List<SessionSnapshot>, AppFailure>> listAll(
+  Future<Result<List<SessionMeta>, AppFailure>> listAll(
     ZfaContext context,
   ) => sessionGuard(context, () async {
     // Listing reads the plaintext metadata mirror only — never the secure
     // envelope — so a UI/store can enumerate without touching secrets (AC3).
-    final out = <SessionSnapshot>[];
+    final out = <SessionMeta>[];
     try {
-      if (!await _dir.exists()) return const <SessionSnapshot>[];
+      if (!await _dir.exists()) return const <SessionMeta>[];
       await for (final entity in _dir.list()) {
         if (entity is! File || !entity.path.endsWith('.meta.json')) continue;
         try {
@@ -125,14 +124,7 @@ class SecureSessionFileStore implements SessionStorePort {
             mode: ZorphyWireMode.strict,
           ).getOrThrow();
           if (metadata.isExpired()) continue;
-          out.add(
-            SessionSnapshot.fromTrusted(
-              metadata: metadata,
-              cookies: const <CookieRecord>[],
-              partitions: const <StoragePartition>[],
-              credentials: const <String, String>{},
-            ),
-          );
+          out.add(metadata);
         } catch (_) {
           // A corrupt metadata mirror is skipped, never fatal (AC2).
         }
@@ -143,7 +135,7 @@ class SecureSessionFileStore implements SessionStorePort {
         code: 'session.list',
       );
     }
-    out.sort((a, b) => a.metadata.updatedAt.compareTo(b.metadata.updatedAt));
+    out.sort((a, b) => a.updatedAt.compareTo(b.updatedAt));
     return out;
   });
 }
