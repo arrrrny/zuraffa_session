@@ -143,7 +143,10 @@ class FileSessionStore implements SessionPort {
           await file.delete();
           return true;
         } on FileSystemException {
-          return false;
+          throw AppFailure.storage(
+            message: 'The session could not be deleted.',
+            code: 'session.delete',
+          );
         }
       });
 
