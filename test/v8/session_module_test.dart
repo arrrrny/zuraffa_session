@@ -147,16 +147,18 @@ void main() {
     expect(secrets.closes, 1);
   });
 
-  test('a throwing close is normalized into lastStopError and never escapes',
-      () async {
-    final secrets = _ThrowingCloseStorage();
-    final module = SessionModule(storeDir: tempDir, secrets: secrets);
-    final started = await module.start(testContext);
-    expect(started.isOk, isTrue);
+  test(
+    'a throwing close is normalized into lastStopError and never escapes',
+    () async {
+      final secrets = _ThrowingCloseStorage();
+      final module = SessionModule(storeDir: tempDir, secrets: secrets);
+      final started = await module.start(testContext);
+      expect(started.isOk, isTrue);
 
-    await expectLater(module.stop(), completes);
-    expect(module.lastStopError, isA<AppFailure>());
-  });
+      await expectLater(module.stop(), completes);
+      expect(module.lastStopError, isA<AppFailure>());
+    },
+  );
 }
 
 /// Counts [SecureStoragePort.close] calls so teardown is observable.
