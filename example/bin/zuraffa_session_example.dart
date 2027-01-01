@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:zorphy_annotation/zorphy_annotation.dart';
-import 'package:zuraffa_core/runtime.dart' hide SessionService;
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
 void _expect(bool condition, String message) {
@@ -61,9 +61,7 @@ Future<void> main() async {
     results.add('[PASS] REQ-07: v8 Secure Stores & Service');
 
     await _runReq08();
-    results.add(
-      '[WORKAROUND arrrrny/zuraffa_session#28] REQ-08: v8 Adapters, Mock Backend & Migrator',
-    );
+    results.add('[PASS] REQ-08: v8 Adapters, Mock Backend & Migrator');
 
     for (final line in results) {
       stdout.writeln(line);
@@ -391,11 +389,11 @@ void _runReq03() {
     'missing required field throws FormatException',
   );
 
-  // Battle-test probe: non-object JSON throws SessionUnsupportedVersionException
-  // (current contract) rather than crashing with a TypeError.
-  _expectThrows<SessionUnsupportedVersionException>(
+  // Battle-test probe: non-object JSON throws FormatException (the codec's
+  // structurally-invalid contract) rather than a version error.
+  _expectThrows<FormatException>(
     () => codec.decode('[]'),
-    'non-object JSON rejected cleanly without TypeError',
+    'non-object JSON rejected as FormatException',
   );
 }
 
@@ -929,7 +927,7 @@ Future<void> _runReq07() async {
       root: dir,
       secrets: sharedSecrets,
     );
-    final service = SessionService(store: secureStore);
+    final service = SecureSessionService(store: secureStore);
 
     _expect((await service.save(snapA, context)).isOk, 'service.save snapA');
     _expect((await service.save(snapB, context)).isOk, 'service.save snapB');
@@ -982,11 +980,11 @@ Future<void> _runReq07() async {
       workList.isOk &&
           workList.valueOrNull!.length == 1 &&
           workList.valueOrNull!.first.id == 'sec-a',
-      'SessionService.list filters by profileId',
+      'SecureSessionService.list filters by profileId',
     );
     _expect(
       (await service.logout('sec-a', context)).isOk,
-      'SessionService.logout succeeds',
+      'SecureSessionService.logout succeeds',
     );
     _expect(
       (await service.load('sec-a', context)).valueOrNull == null,
@@ -1149,23 +1147,23 @@ Future<void> _runReq08() async {
 
   // Battle-test probe: malformed optional cookie fields must return typed Err,
   // never throw a raw TypeError.
-  // WORKAROUND(migrator-unchecked-cookie-casts): https://github.com/arrrrny/zuraffa_session/issues/28 — .workarounds/migrator-unchecked-cookie-casts/workaround.md
-  // ZikzakSessionMigrator._cookie performs unchecked casts and _migrate accepts version <= 0.
-  _expectThrows<TypeError>(
-    () => migrator.migrate({
-      'version': 1,
-      'id': 'legacy-bad-expires',
-      'origin': 'https://legacy.example.com',
-      'cookies': [
-        {
-          'name': 'sid',
-          'value': 'v',
-          'domain': '.example.com',
-          'expiresAt': 'not-a-number',
-        },
-      ],
-    }),
-    'documented gap #28: wrong-typed expiresAt currently throws TypeError',
+  final badExpires = migrator.migrate({
+    'version': 1,
+    'id': 'legacy-bad-expires',
+    'origin': 'https://legacy.example.com',
+    'cookies': [
+      {
+        'name': 'sid',
+        'value': 'v',
+        'domain': '.example.com',
+        'expiresAt': 'not-a-number',
+      },
+    ],
+  });
+  _expect(
+    badExpires.isErr &&
+        badExpires.errorOrNull?.code == SessionFailures.malformedCode,
+    'wrong-typed expiresAt returns session.malformed Err',
   );
   final zeroVersion = migrator.migrate({
     'version': 0,
@@ -1173,7 +1171,8 @@ Future<void> _runReq08() async {
     'origin': 'https://legacy.example.com',
   });
   _expect(
-    zeroVersion.isOk,
-    'documented gap #28: version 0 is currently accepted instead of rejected',
+    zeroVersion.isErr &&
+        zeroVersion.errorOrNull?.code == SessionFailures.unsupportedCode,
+    'version 0 returns session.unsupported Err',
   );
 }

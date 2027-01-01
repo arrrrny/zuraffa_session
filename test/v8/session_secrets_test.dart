@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
-import 'package:zuraffa_core/runtime.dart' hide SessionService;
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
 import '../support/session_test_x.dart';
@@ -196,7 +196,7 @@ void main() {
           root: Directory.systemTemp.createTempSync('ses_v8_sec_'),
           secrets: storage,
         );
-        final service = SessionService(store: store);
+        final service = SecureSessionService(store: store);
         await service.save(snapshot(), ZfaContext.root());
 
         final restored = (await service.load('s1', ZfaContext.root())).ok;

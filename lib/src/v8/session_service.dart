@@ -1,10 +1,12 @@
-import 'package:zuraffa_core/runtime.dart' hide SessionService;
+import 'package:zuraffa_core/runtime.dart';
 
 import 'session_metadata.dart';
 import 'session_snapshot.dart';
 import 'session_store_port.dart';
 
-/// High-level v8 session service over a [SessionStorePort] (SES-V8-000).
+/// High-level v8 session service over a [SessionStorePort] (SES-V8-000),
+/// named `SecureSessionService` to avoid the kernel's ZFC-020
+/// [SessionService].
 ///
 /// The single orchestration point every adapter (HTTP, browser-core, WebView)
 /// drives: save/load/logout/list with [ZfaContext] cancellation, lazy expiry
@@ -14,10 +16,10 @@ import 'session_store_port.dart';
 ///
 /// Every method takes the trailing [ZfaContext] and returns
 /// `Result<T, AppFailure>`.
-class SessionService {
+class SecureSessionService {
   final SessionStorePort _store;
 
-  SessionService({required this._store});
+  SecureSessionService({required this._store});
 
   /// Persists [snapshot] (cancellation honoured by the store).
   Future<Result<void, AppFailure>> save(

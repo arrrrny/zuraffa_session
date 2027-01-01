@@ -51,17 +51,40 @@ void main() {
 
   test('a corrupt stored payload is a typed Err, never a throw', () async {
     final credentials = _FakeCredentialService();
-    credentials.values['k'] = 'not json';
+    credentials.values['session:SECRET-ID'] = 'not json';
     final storage = SecureCredentialStorage(credentials);
-    final read = await storage.read('k');
+    final read = await storage.read('session:SECRET-ID');
     expect(read.isErr, isTrue);
+    expect(read.errorOrNull!.code, 'session.backend');
+    expect(
+      read.errorOrNull!.message,
+      isNot(contains('SECRET-ID')),
+      reason: 'the message never carries the storage key/session id (AC3)',
+    );
+    expect(
+      read.errorOrNull!.message,
+      'The stored session envelope is corrupt.',
+      reason: 'fixed, secret-free message',
+    );
   });
 
   test('a non-encodable map is a typed Err, never a throw', () async {
     final storage = SecureCredentialStorage(_FakeCredentialService());
-    final written = await storage.write('k', {'when': DateTime(2026)});
+    final written = await storage.write('session:SECRET-ID', {
+      'when': DateTime(2026),
+    });
     expect(written.isErr, isTrue, reason: 'write keeps the Result contract');
     expect(written.errorOrNull?.code, 'session.backend');
+    expect(
+      written.errorOrNull?.message,
+      isNot(contains('SECRET-ID')),
+      reason: 'the message never carries the storage key/session id (AC3)',
+    );
+    expect(
+      written.errorOrNull?.message,
+      'The session envelope is not encodable.',
+      reason: 'fixed, secret-free message',
+    );
   });
 
   test('the in-memory port reports whether remove changed anything', () async {
@@ -74,6 +97,30 @@ void main() {
       reason: 'removing an absent key is false, not an error',
     );
   });
+
+  test(
+    'in-memory storage deep-copies nested maps and lists on write and read',
+    () async {
+      final mem = InMemorySecureStorage();
+      final source = <String, Object?>{
+        'cookies': [
+          <String, Object?>{'value': 'a'},
+        ],
+      };
+      await mem.write('k', source);
+      ((source['cookies'] as List).first as Map)['value'] = 'mutated';
+      expect(((await mem.read('k')).valueOrNull!['cookies'] as List).first, {
+        'value': 'a',
+      }, reason: 'mutating the written map must not reach the stored envelope');
+
+      final returned = (await mem.read('k')).valueOrNull!;
+      ((returned['cookies'] as List).first as Map)['value'] = 'mutated';
+      (returned['cookies'] as List).add('extra');
+      final again = (await mem.read('k')).valueOrNull!;
+      expect((again['cookies'] as List).first, {'value': 'a'});
+      expect((again['cookies'] as List).length, 1);
+    },
+  );
 }
 
 final class _FakeCredentialService implements SecureCredentialService {

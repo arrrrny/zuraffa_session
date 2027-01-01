@@ -24,7 +24,11 @@ import 'session_scope.dart';
 /// final sessions = module.scope?.port;
 /// ```
 final class SessionModule extends ZfaModule {
-  SessionModule({required this.storeDir, required this.secrets});
+  SessionModule({
+    required this.storeDir,
+    required this.secrets,
+    this.onReadError,
+  });
 
   /// Root directory holding the file-backed session store.
   final Directory storeDir;
@@ -38,8 +42,13 @@ final class SessionModule extends ZfaModule {
   /// envelopes vanish on restart.
   final SecureStoragePort secrets;
 
+  /// Receives every session file the file-backed store skipped as corrupt
+  /// or unreadable; `null` (default) drops the report silently.
+  final void Function(String message)? onReadError;
+
   SessionScope? _scope;
   bool _stopped = false;
+  bool _closed = false;
   AppFailure? _lastStopError;
 
   /// The close failure the last [stop] could not return, or `null` when the
@@ -87,24 +96,32 @@ final class SessionModule extends ZfaModule {
         ),
       );
     }
-    _scope = SessionScope(storeDir: storeDir, secrets: secrets);
+    _scope = SessionScope(
+      storeDir: storeDir,
+      secrets: secrets,
+      onReadError: onReadError,
+    );
     return const Ok<void, AppFailure>(null);
   }
 
   /// Closes the scope and flushes/closes the injected [secrets] seam.
-  /// Idempotent and safe after a partial [start]: it never throws and releases
-  /// what it holds at most once.
+  ///
+  /// Idempotent and safe after a partial [start]: the seam is closed exactly
+  /// once even when [start] failed before building the scope, and a throwing
+  /// backend is normalized into [lastStopError] so it never throws out of the
+  /// teardown. It never throws and releases what it holds at most once.
   @override
   Future<void> stop() async {
-    if (_scope == null) return;
+    if (_closed) return;
+    _closed = true;
     _scope = null;
     _stopped = true;
-    // The at-rest seam is the only resource the scope holds open; release it
-    // exactly once so a batching backend drains its pending writes. The port
-    // has no open(), so this teardown is terminal: start() refuses to rebuild
-    // a scope over a closed backend.
-    final closed = await secrets.close();
-    _lastStopError = closed.errorOrNull;
+    try {
+      final closed = await secrets.close();
+      _lastStopError = closed.errorOrNull;
+    } catch (error) {
+      _lastStopError = AppFailure.from(error);
+    }
   }
 
   /// The services built by [start], or `null` before it runs / after [stop].

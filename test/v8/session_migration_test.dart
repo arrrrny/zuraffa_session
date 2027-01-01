@@ -104,6 +104,70 @@ void main() {
       expect(_violationPath(result.errorOrNull), '/cookies/name');
     });
 
+    test('a non-string storage key is malformed', () {
+      final result = migrator.migrate({
+        ...base(),
+        'storage': {
+          'localStorage': {1: 'v'},
+        },
+      });
+      expect(result.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(_violationPath(result.errorOrNull), '/storage');
+    });
+
+    test('a non-string storage value is malformed', () {
+      for (final bad in <Object?>[
+        42,
+        true,
+        {'x': 1},
+      ]) {
+        final result = migrator.migrate({
+          ...base(),
+          'storage': {
+            'localStorage': {'k': bad},
+          },
+        });
+        expect(
+          result.errorOrNull?.code,
+          SessionFailures.malformedCode,
+          reason: 'storage value $bad',
+        );
+        expect(
+          _violationPath(result.errorOrNull),
+          '/storage',
+          reason: 'storage value $bad',
+        );
+      }
+    });
+
+    test('a missing origin reports the /origin pointer', () {
+      final result = migrator.migrate({'version': 1, 'id': 'i'});
+      expect(result.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(_violationPath(result.errorOrNull), '/origin');
+    });
+
+    test('a missing cookie value reports /cookies/value', () {
+      final result = migrator.migrate({
+        ...base(),
+        'cookies': [
+          {'name': 'n', 'domain': 'shop.example'},
+        ],
+      });
+      expect(result.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(_violationPath(result.errorOrNull), '/cookies/value');
+    });
+
+    test('a missing cookie domain reports /cookies/domain', () {
+      final result = migrator.migrate({
+        ...base(),
+        'cookies': [
+          {'name': 'n', 'value': 'v'},
+        ],
+      });
+      expect(result.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(_violationPath(result.errorOrNull), '/cookies/domain');
+    });
+
     test('a cookie without a path migrates to the root path', () {
       final snapshot = migrator.migrate({
         ...base(),

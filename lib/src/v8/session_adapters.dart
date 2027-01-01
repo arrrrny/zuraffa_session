@@ -1,4 +1,4 @@
-import 'package:zuraffa_core/runtime.dart' hide SessionService;
+import 'package:zuraffa_core/runtime.dart';
 
 import 'session_metadata.dart';
 import 'session_service.dart';
@@ -36,12 +36,12 @@ abstract class SessionContract {
 }
 
 /// Shared adapter base: every transport adapter is a thin wrapper over a
-/// [SessionService] on the same [SessionStorePort] backend.
+/// [SecureSessionService] on the same [SessionStorePort] backend.
 class _BaseSessionAdapter implements SessionContract {
   _BaseSessionAdapter({required SessionStorePort backend})
-    : _service = SessionService(store: backend);
+    : _service = SecureSessionService(store: backend);
 
-  final SessionService _service;
+  final SecureSessionService _service;
 
   @override
   Future<Result<void, AppFailure>> persist(
