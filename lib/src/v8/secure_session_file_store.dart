@@ -26,6 +26,9 @@ import 'session_store_port.dart';
 /// A corrupt secure entry is an `Err` carrying `session.corrupt`; a crash
 /// mid-write leaves either the prior envelope or a `.tmp` that is ignored on
 /// read — never a half-written session.
+///
+/// The mirror is removed before the envelope on delete; a mirror without an
+/// envelope reads as `session.corrupt`.
 class SecureSessionFileStore implements SessionStorePort {
   final Directory root;
   final SecureStoragePort secrets;
@@ -80,7 +83,12 @@ class SecureSessionFileStore implements SessionStorePort {
     final envelope = await secrets.read(_secureKey(id));
     if (envelope.isErr) throw envelope.errorOrNull!;
     final data = envelope.valueOrNull;
-    if (data == null) return null;
+    if (data == null) {
+      // A mirror without its envelope is a broken pair (lost key, partial
+      // delete), not an absent session.
+      if (await _metaFor(id).exists()) throw SessionFailures.corrupt(id);
+      return null;
+    }
     try {
       final snapshot = SessionSnapshot.fromWire(
         data,
@@ -99,14 +107,19 @@ class SecureSessionFileStore implements SessionStorePort {
   @override
   Future<Result<bool, AppFailure>> delete(String id, ZfaContext context) =>
       sessionGuard(context, () async {
-        final removed = await secrets.remove(_secureKey(id));
-        if (removed.isErr) throw removed.errorOrNull!;
+        // The mirror is the index: remove it first so a later envelope failure
+        // can never leave a listed session without its secret half.
         final meta = _metaFor(id);
         try {
           if (await meta.exists()) await meta.delete();
         } on FileSystemException {
-          // best-effort; the secure entry is the source of truth.
+          throw AppFailure.storage(
+            message: 'The session metadata could not be deleted.',
+            code: 'session.delete',
+          );
         }
+        final removed = await secrets.remove(_secureKey(id));
+        if (removed.isErr) throw removed.errorOrNull!;
         return removed.valueOrNull ?? false;
       });
 
