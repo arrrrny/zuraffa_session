@@ -105,8 +105,8 @@ final class SecureCredentialStorage implements SecureStoragePort {
   /// The platform-backed credential store this seam delegates to.
   final SecureCredentialService credentials;
 
-  static AppFailure _corrupt(String key) => AppFailure.storage(
-    message: 'The stored session envelope for "$key" is corrupt.',
+  static AppFailure _corrupt() => AppFailure.storage(
+    message: 'The stored session envelope is corrupt.',
     code: 'session.backend',
   );
 
@@ -121,7 +121,7 @@ final class SecureCredentialStorage implements SecureStoragePort {
     } on JsonUnsupportedObjectError {
       return Err<void, AppFailure>(
         AppFailure.storage(
-          message: 'The session envelope for "$key" is not encodable.',
+          message: 'The session envelope is not encodable.',
           code: 'session.backend',
         ),
       );
@@ -142,11 +142,11 @@ final class SecureCredentialStorage implements SecureStoragePort {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, Object?>) {
-        return Err<Map<String, Object?>?, AppFailure>(_corrupt(key));
+        return Err<Map<String, Object?>?, AppFailure>(_corrupt());
       }
       return Ok<Map<String, Object?>?, AppFailure>(decoded);
     } on FormatException {
-      return Err<Map<String, Object?>?, AppFailure>(_corrupt(key));
+      return Err<Map<String, Object?>?, AppFailure>(_corrupt());
     }
   }
 
