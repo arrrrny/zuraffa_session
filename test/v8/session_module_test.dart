@@ -151,34 +151,31 @@ void main() {
     },
   );
 
-  test(
-    'a store without corrupt files never calls onReadError',
-    () async {
-      final readErrors = <String>[];
-      final module = SessionModule(
-        storeDir: tempDir,
-        secrets: InMemorySecureStorage(),
-        onReadError: readErrors.add,
-      );
-      expect((await module.start(testContext)).isOk, isTrue);
-      final session = PortableSession.fromTrusted(
-        id: 'clean1',
-        name: 'Clean One',
-        origin: 'https://clean.test',
-        createdAt: 1,
-        updatedAt: 2,
-        cookies: const [],
-        storage: const [],
-      );
-      await module.scope!.port.saveOk(session);
-      expect(
-        (await module.scope!.port.list(testContext)).valueOrNull,
-        hasLength(1),
-      );
-      expect(readErrors, isEmpty);
-      await module.stop();
-    },
-  );
+  test('a store without corrupt files never calls onReadError', () async {
+    final readErrors = <String>[];
+    final module = SessionModule(
+      storeDir: tempDir,
+      secrets: InMemorySecureStorage(),
+      onReadError: readErrors.add,
+    );
+    expect((await module.start(testContext)).isOk, isTrue);
+    final session = PortableSession.fromTrusted(
+      id: 'clean1',
+      name: 'Clean One',
+      origin: 'https://clean.test',
+      createdAt: 1,
+      updatedAt: 2,
+      cookies: const [],
+      storage: const [],
+    );
+    await module.scope!.port.saveOk(session);
+    expect(
+      (await module.scope!.port.list(testContext)).valueOrNull,
+      hasLength(1),
+    );
+    expect(readErrors, isEmpty);
+    await module.stop();
+  });
 }
 
 /// Counts [SecureStoragePort.close] calls so teardown is observable.
