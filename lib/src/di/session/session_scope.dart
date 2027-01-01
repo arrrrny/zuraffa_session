@@ -23,7 +23,7 @@ class SessionScope {
        secureStore = SecureSessionFileStore(root: storeDir, secrets: secrets),
        secrets = secrets {
     manager = SessionManager(port: port);
-    service = SessionService(store: secureStore);
+    service = SecureSessionService(store: secureStore);
   }
 
   /// The relocatable file-backed session port (save/load/list/delete).
@@ -39,5 +39,5 @@ class SessionScope {
   late final SessionManager manager;
 
   /// Orchestration service over [secureStore].
-  late final SessionService service;
+  late final SecureSessionService service;
 }

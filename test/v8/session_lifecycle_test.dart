@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:test/test.dart';
-import 'package:zuraffa_core/runtime.dart' hide SessionService;
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
 import '../support/session_test_x.dart';
@@ -41,11 +41,11 @@ void main() {
         root: _tempDir(),
         secrets: InMemorySecureStorage(),
       );
-      final first = SessionService(store: store);
+      final first = SecureSessionService(store: store);
       await first.save(_snapshot('s1'), ZfaContext.root());
 
       // Simulate a crash/reopen: a brand-new service over the same store.
-      final second = SessionService(store: store);
+      final second = SecureSessionService(store: store);
       final restored = (await second.load('s1', ZfaContext.root())).ok;
       expect(restored, isNotNull);
       expect(restored!.cookies.single.value, 'secret-cookie-value-s1');
@@ -57,7 +57,7 @@ void main() {
       'an expired session reads as not-found and is reported expired',
       () async {
         final store = InMemorySessionStore();
-        final service = SessionService(store: store);
+        final service = SecureSessionService(store: store);
         final past = DateTime.now().millisecondsSinceEpoch - 1000;
         await service.save(
           _snapshot('old', expiresAt: past),
@@ -71,7 +71,7 @@ void main() {
 
     test('a live session is still loadable before its expiry', () async {
       final store = InMemorySessionStore();
-      final service = SessionService(store: store);
+      final service = SecureSessionService(store: store);
       final future = DateTime.now().millisecondsSinceEpoch + 60000;
       await service.save(
         _snapshot('live', expiresAt: future),
@@ -84,7 +84,7 @@ void main() {
   group('AC2 logout', () {
     test('logout clears the session so a later load is null', () async {
       final store = InMemorySessionStore();
-      final service = SessionService(store: store);
+      final service = SecureSessionService(store: store);
       await service.save(_snapshot('s'), ZfaContext.root());
       await service.logout('s', ZfaContext.root());
       expect((await service.load('s', ZfaContext.root())).ok, isNull);
@@ -94,7 +94,7 @@ void main() {
   group('AC2 profile isolation', () {
     test('sessions in one profile never leak into another', () async {
       final store = InMemorySessionStore();
-      final service = SessionService(store: store);
+      final service = SecureSessionService(store: store);
       await service.save(_snapshot('a', profile: 'work'), ZfaContext.root());
       await service.save(
         _snapshot('b', profile: 'personal'),
@@ -120,7 +120,7 @@ void main() {
       () async {
         final store = InMemorySessionStore();
         store.corrupt('bad');
-        final service = SessionService(store: store);
+        final service = SecureSessionService(store: store);
         final result = await service.load('bad', ZfaContext.root());
         expect(result.errorOrNull?.code, SessionFailures.corruptCode);
       },

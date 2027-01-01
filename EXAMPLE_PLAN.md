@@ -79,8 +79,8 @@ dart run
 | REQ-04 | `zuraffa_session` / `zuraffa_session.dart` | File Store, Manager & Use Cases | `SessionPort`, `FileSessionStore`, `SessionFileException`, `SessionManager`, `ExportSessionUseCase`, `ImportSessionUseCase` | Temp-dir save/load/list/delete/reload durability, export/import bundle round-trip, corrupt file triggers `SessionFileException` | WORKAROUND(#27) |
 | REQ-05 | `zuraffa_session` / `zuraffa_session.dart` | Module & Scope DI | `SessionModule`, `SessionScope` | `SessionModule.start()` populates typed `SessionScope`, CRUD through `scope.port`, idempotent `stop()` | PASS |
 | REQ-06 | `zuraffa_session` / `zuraffa_session.dart` | v8 Metadata, Material & Telemetry | `SessionFailures`, `SessionMeta`, `SessionMetaExpiry`, `CookieRecord`, `StorageRecord`, `StoragePartition`, `SessionSnapshot`, `SessionSnapshotProjection`, `SessionTelemetry`, `SessionTelemetryLog`, `telemetryOf` | All 6 v8 Zorphy archetypes round-trip, expiry checks, snapshot projection, redacted telemetry log | PASS |
-| REQ-07 | `zuraffa_session` / `zuraffa_session.dart` | v8 Secure Stores & Service | `SessionStorePort`, `SecureStoragePort`, `InMemorySecureStorage`, `SecureCredentialStorage`, `InMemorySessionStore`, `SecureSessionFileStore`, `SessionService`, `SessionContract` | Encrypted-at-rest temp-dir file inspection (no plaintext cookie values), key rotation/wipe, `SessionService` + `SessionContract` flows | PASS |
-| REQ-08 | `zuraffa_session` / `zuraffa_session.dart` | v8 Adapters, Mock Backend & Migrator | `HttpSessionAdapter`, `BrowserCoreSessionAdapter`, `WebViewSessionAdapter`, `MockScenarioPolicy`, `MockNominalScenario`, `MockFailingScenario`, `MockCrashAfterScenario`, `MockSessionBackend`, `ZikzakSessionMigrator` | Adapter sync/apply flows, all 3 mock scenarios, legacy `zikzak_session` payload migration into v8 format | PASS |
+| REQ-07 | `zuraffa_session` / `zuraffa_session.dart` | v8 Secure Stores & Service | `SessionStorePort`, `SecureStoragePort`, `InMemorySecureStorage`, `SecureCredentialStorage`, `InMemorySessionStore`, `SecureSessionFileStore`, `SecureSessionService`, `SessionContract` | Encrypted-at-rest temp-dir file inspection (no plaintext cookie values), key rotation/wipe, `SecureSessionService` + `SessionContract` flows | PASS |
+| REQ-08 | `zuraffa_session` / `zuraffa_session.dart` | v8 Adapters, Mock Backend & Migrator | `HttpSessionAdapter`, `BrowserCoreSessionAdapter`, `WebViewSessionAdapter`, `MockScenarioPolicy`, `MockNominalScenario`, `MockFailingScenario`, `MockCrashAfterScenario`, `MockSessionBackend`, `ZikzakSessionMigrator` | Adapter sync/apply flows, all 3 mock scenarios, legacy `zikzak_session` payload migration into v8 format | WORKAROUND(#28) |
 
 ### REQ-01: Domain Session Entities & Zorphy Companions
 
@@ -160,16 +160,16 @@ dart run
 - **Battle-Test Probes (Likely Real Gaps)**:
   - Confirm `SessionTelemetry` / `telemetryOf` redact sensitive headers, cookie values, and storage secrets.
 
-### REQ-07: v8 Secure Storage, Encrypted File Store, `SessionService` & `SessionContract`
+### REQ-07: v8 Secure Storage, Encrypted File Store, `SecureSessionService` & `SessionContract`
 
 - **Package & Barrel(s)**: `zuraffa_session` — `package:zuraffa_session/zuraffa_session.dart`
 - **Target Example File(s)**: `example/bin/zuraffa_session_example.dart`
-- **Public Surface Covered**: `SessionStorePort`, `SecureStoragePort`, `InMemorySecureStorage`, `SecureCredentialStorage`, `InMemorySessionStore`, `SecureSessionFileStore`, `SessionService`, `SessionContract`
-- **Scenario to Implement**: Test `InMemorySecureStorage` and `SecureCredentialStorage` (both implementing `SecureStoragePort`), plus `InMemorySessionStore` and `SecureSessionFileStore` (temp dir, implementing `SessionStorePort`). Wire `SessionService` conforming to `SessionContract` and execute full save/load/list/delete/rotate flows. Inspect the written file on disk to prove secrets are NOT stored in plaintext.
+- **Public Surface Covered**: `SessionStorePort`, `SecureStoragePort`, `InMemorySecureStorage`, `SecureCredentialStorage`, `InMemorySessionStore`, `SecureSessionFileStore`, `SecureSessionService`, `SessionContract`
+- **Scenario to Implement**: Test `InMemorySecureStorage` and `SecureCredentialStorage` (both implementing `SecureStoragePort`), plus `InMemorySessionStore` and `SecureSessionFileStore` (temp dir, implementing `SessionStorePort`). Wire `SecureSessionService` conforming to `SessionContract` and execute full save/load/list/delete/rotate flows. Inspect the written file on disk to prove secrets are NOT stored in plaintext.
 - **Assertions Required**:
   - Disk payload written by `SecureSessionFileStore` does not contain raw cookie/token secret substrings.
   - Re-opening `SecureSessionFileStore` with the same `SecureStoragePort` decrypts the exact original `SessionSnapshot`.
-  - Missing key / corrupted envelope returns typed `Err(AppFailure)` from `SessionService` without throwing.
+  - Missing key / corrupted envelope returns typed `Err(AppFailure)` from `SecureSessionService` without throwing.
 - **Battle-Test Probes (Likely Real Gaps)**:
   - Probe decrypting a `SecureSessionFileStore` file with a fresh/empty `InMemorySecureStorage` to verify typed decryption failure rather than raw exception.
 

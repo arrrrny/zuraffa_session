@@ -361,6 +361,12 @@ package:zuraffa_session/zuraffa_session.dart:
     listAll (method: Future<Result<List<SessionSnapshot>, AppFailure>> Function(ZfaContext))
     load (method: Future<Result<SessionSnapshot?, AppFailure>> Function(String, ZfaContext))
     save (method: Future<Result<void, AppFailure>> Function(SessionSnapshot, ZfaContext))
+  SecureSessionService (class extends Object):
+    new (constructor: SecureSessionService Function({required SessionStorePort store}))
+    list (method: Future<Result<List<SessionMeta>, AppFailure>> Function({required ZfaContext context, String? profile}))
+    load (method: Future<Result<SessionSnapshot?, AppFailure>> Function(String, ZfaContext))
+    logout (method: Future<Result<void, AppFailure>> Function(String, ZfaContext))
+    save (method: Future<Result<void, AppFailure>> Function(SessionSnapshot, ZfaContext))
   SecureStoragePort (class extends Object, abstract):
     new (constructor: SecureStoragePort Function())
     close (method: Future<Result<void, AppFailure>> Function())
@@ -483,14 +489,8 @@ package:zuraffa_session/zuraffa_session.dart:
     port (getter: SessionPort)
     secrets (getter: SecureStoragePort)
     secureStore (getter: SessionStorePort)
-    service (getter: SessionService)
-    service= (setter: SessionService)
-  SessionService (class extends Object):
-    new (constructor: SessionService Function({required SessionStorePort store}))
-    list (method: Future<Result<List<SessionMeta>, AppFailure>> Function({required ZfaContext context, String? profile}))
-    load (method: Future<Result<SessionSnapshot?, AppFailure>> Function(String, ZfaContext))
-    logout (method: Future<Result<void, AppFailure>> Function(String, ZfaContext))
-    save (method: Future<Result<void, AppFailure>> Function(SessionSnapshot, ZfaContext))
+    service (getter: SecureSessionService)
+    service= (setter: SecureSessionService)
   SessionSnapshot (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
     cookiesPointer (static const getter: String = '/cookies')
     credentialsPointer (static const getter: String = '/credentials')
