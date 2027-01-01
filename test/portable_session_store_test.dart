@@ -327,6 +327,34 @@ void main() {
       expect(saved.isErr, isTrue, reason: 'the raw exception was normalized');
       expect(saved.errorOrNull?.code, 'session.write');
     });
+
+    test(
+      'a delete that cannot remove the file is an Err, not Ok(false)',
+      () async {
+        // chmod 500 on the sessions directory: still traversable (exists()
+        // succeeds) but the owner cannot unlink entries, so file.delete()
+        // throws FileSystemException — which must surface as AppFailure.storage,
+        // not Ok(false) (issue #47).
+        await store.saveOk(sessionFor('locked', 'Locked', 'https://l.test'));
+        final file = File('${storeDir.path}/sessions/locked.json');
+        await Process.run('chmod', ['500', file.parent.path]);
+        try {
+          final result = await store.delete('locked', testContext);
+          expect(result.isErr, isTrue);
+          expect(result.errorOrNull?.code, 'session.delete');
+          expect(file.existsSync(), isTrue);
+        } finally {
+          await Process.run('chmod', ['755', file.parent.path]);
+        }
+      },
+      skip: Platform.isWindows || Platform.environment['USER'] == 'root'
+          ? 'chmod mode bits do not apply on Windows and root bypasses them'
+          : false,
+    );
+
+    test('deleting an absent id is still Ok(false)', () async {
+      expect(await store.deleteOk('missing'), isFalse);
+    });
   });
 
   group('CRUD through the port (SC-004)', () {
