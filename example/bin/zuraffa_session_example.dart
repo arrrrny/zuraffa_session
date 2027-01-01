@@ -61,9 +61,7 @@ Future<void> main() async {
     results.add('[PASS] REQ-07: v8 Secure Stores & Service');
 
     await _runReq08();
-    results.add(
-      '[WORKAROUND arrrrny/zuraffa_session#28] REQ-08: v8 Adapters, Mock Backend & Migrator',
-    );
+    results.add('[PASS] REQ-08: v8 Adapters, Mock Backend & Migrator');
 
     for (final line in results) {
       stdout.writeln(line);
@@ -1149,23 +1147,23 @@ Future<void> _runReq08() async {
 
   // Battle-test probe: malformed optional cookie fields must return typed Err,
   // never throw a raw TypeError.
-  // WORKAROUND(migrator-unchecked-cookie-casts): https://github.com/arrrrny/zuraffa_session/issues/28 — .workarounds/migrator-unchecked-cookie-casts/workaround.md
-  // ZikzakSessionMigrator._cookie performs unchecked casts and _migrate accepts version <= 0.
-  _expectThrows<TypeError>(
-    () => migrator.migrate({
-      'version': 1,
-      'id': 'legacy-bad-expires',
-      'origin': 'https://legacy.example.com',
-      'cookies': [
-        {
-          'name': 'sid',
-          'value': 'v',
-          'domain': '.example.com',
-          'expiresAt': 'not-a-number',
-        },
-      ],
-    }),
-    'documented gap #28: wrong-typed expiresAt currently throws TypeError',
+  final badExpires = migrator.migrate({
+    'version': 1,
+    'id': 'legacy-bad-expires',
+    'origin': 'https://legacy.example.com',
+    'cookies': [
+      {
+        'name': 'sid',
+        'value': 'v',
+        'domain': '.example.com',
+        'expiresAt': 'not-a-number',
+      },
+    ],
+  });
+  _expect(
+    badExpires.isErr &&
+        badExpires.errorOrNull?.code == SessionFailures.malformedCode,
+    'wrong-typed expiresAt returns session.malformed Err',
   );
   final zeroVersion = migrator.migrate({
     'version': 0,
@@ -1173,7 +1171,8 @@ Future<void> _runReq08() async {
     'origin': 'https://legacy.example.com',
   });
   _expect(
-    zeroVersion.isOk,
-    'documented gap #28: version 0 is currently accepted instead of rejected',
+    zeroVersion.isErr &&
+        zeroVersion.errorOrNull?.code == SessionFailures.unsupportedCode,
+    'version 0 returns session.unsupported Err',
   );
 }
