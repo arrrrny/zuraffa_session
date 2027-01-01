@@ -127,5 +127,11 @@ void main() {
         throwsA(isA<FormatException>()),
       );
     });
+
+    test('non_object_json_rejected_as_format_exception', () {
+      expect(() => codec.decode('[]'), throwsFormatException);
+      expect(() => codec.decode('"x"'), throwsFormatException);
+      expect(() => codec.decode('42'), throwsFormatException);
+    });
   });
 }

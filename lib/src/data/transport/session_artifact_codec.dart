@@ -72,9 +72,7 @@ class SessionArtifactCodec {
   PortableSessionArtifact decode(String source) {
     final decoded = jsonDecode(source);
     if (decoded is! Map<String, Object?>) {
-      throw const SessionUnsupportedVersionException(
-        'artifact is not a JSON object',
-      );
+      throw const FormatException('artifact is not a JSON object');
     }
     final version = decoded['formatVersion'];
     if (version is! int || version != supportedVersion) {
