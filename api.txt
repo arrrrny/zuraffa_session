@@ -378,6 +378,7 @@ package:zuraffa_session/zuraffa_session.dart:
     new (const constructor: SessionArtifactCodec Function())
     computeChecksum (method: String Function(PortableSession))
     decode (method: PortableSessionArtifact Function(String))
+    decodeResult (method: Result<PortableSessionArtifact, AppFailure> Function(String))
     encode (method: String Function(PortableSessionArtifact))
     encodeSession (method: PortableSessionArtifact Function(PortableSession, {int? exportedAt}))
   SessionChecksumException (class extends Object implements Exception):

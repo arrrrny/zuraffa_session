@@ -98,17 +98,23 @@ final artifact = (await manager.export(session.id, ctx)).valueOrNull!;
 final wire = const SessionArtifactCodec().encode(artifact); // JSON string
 
 // On another consumer / machine: decode and import.
-final received = const SessionArtifactCodec().decode(wire);
-final imported = (await manager.import(received, ctx)).valueOrNull;
+final received = const SessionArtifactCodec().decodeResult(wire);
+final imported = switch (received) {
+  Ok(:final value) => (await manager.import(value, ctx)).valueOrNull,
+  Err(:final error) => throw StateError('artifact rejected: ${error.code}'),
+};
 // `imported` restores the session; id collisions are resolved to a new id
 // so an existing session is never overwritten.
 ```
 
-The artifact is integrity-verified on import: a tampered checksum or an
-unsupported `formatVersion` is an `Err` with code `session.malformed` /
-`session.unsupported`. Saves are validated and normalized
-(`SessionValidator`): empty cookie paths default to `/`, storage areas are
-canonicalized.
+The artifact is checked on decode and re-verified on import: an unsupported
+`formatVersion` is an `Err` with code `session.unsupported`; a checksum
+mismatch or a malformed payload is an `Err` with code `session.malformed`. The
+checksum is an unkeyed SHA-256 over the session's canonical JSON: it detects
+corruption, not tampering by a party that can recompute it. `decode(String)`
+is the throwing variant for code outside the `Result` boundary. Saves are
+validated and normalized (`SessionValidator`): empty cookie paths default to
+`/`, storage areas are canonicalized.
 
 ## Design
 
