@@ -107,22 +107,36 @@ void main() {
     test('a non-string storage key is malformed', () {
       final result = migrator.migrate({
         ...base(),
-        'storage': {'localStorage': {1: 'v'}},
+        'storage': {
+          'localStorage': {1: 'v'},
+        },
       });
       expect(result.errorOrNull?.code, SessionFailures.malformedCode);
       expect(_violationPath(result.errorOrNull), '/storage');
     });
 
     test('a non-string storage value is malformed', () {
-      for (final bad in <Object?>[42, true, {'x': 1}]) {
+      for (final bad in <Object?>[
+        42,
+        true,
+        {'x': 1},
+      ]) {
         final result = migrator.migrate({
           ...base(),
-          'storage': {'localStorage': {'k': bad}},
+          'storage': {
+            'localStorage': {'k': bad},
+          },
         });
-        expect(result.errorOrNull?.code, SessionFailures.malformedCode,
-            reason: 'storage value $bad');
-        expect(_violationPath(result.errorOrNull), '/storage',
-            reason: 'storage value $bad');
+        expect(
+          result.errorOrNull?.code,
+          SessionFailures.malformedCode,
+          reason: 'storage value $bad',
+        );
+        expect(
+          _violationPath(result.errorOrNull),
+          '/storage',
+          reason: 'storage value $bad',
+        );
       }
     });
 
