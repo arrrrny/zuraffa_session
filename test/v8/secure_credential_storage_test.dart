@@ -74,6 +74,30 @@ void main() {
       reason: 'removing an absent key is false, not an error',
     );
   });
+
+  test(
+    'in-memory storage deep-copies nested maps and lists on write and read',
+    () async {
+      final mem = InMemorySecureStorage();
+      final source = <String, Object?>{
+        'cookies': [
+          <String, Object?>{'value': 'a'},
+        ],
+      };
+      await mem.write('k', source);
+      ((source['cookies'] as List).first as Map)['value'] = 'mutated';
+      expect(((await mem.read('k')).valueOrNull!['cookies'] as List).first, {
+        'value': 'a',
+      }, reason: 'mutating the written map must not reach the stored envelope');
+
+      final returned = (await mem.read('k')).valueOrNull!;
+      ((returned['cookies'] as List).first as Map)['value'] = 'mutated';
+      (returned['cookies'] as List).add('extra');
+      final again = (await mem.read('k')).valueOrNull!;
+      expect((again['cookies'] as List).first, {'value': 'a'});
+      expect((again['cookies'] as List).length, 1);
+    },
+  );
 }
 
 final class _FakeCredentialService implements SecureCredentialService {
