@@ -255,6 +255,55 @@ void main() {
       expect(result.errorOrNull?.code, SessionFailures.unsupportedCode);
     });
 
+    test('a non-finite expiresAt (1e400 in the fixture file) is malformed, '
+        'never a raw UnsupportedError', () {
+      final fixture = jsonDecode(
+        '{"version":1,"id":"i","origin":"https://o",'
+        '"cookies":[{"name":"n","value":"v","domain":"d",'
+        '"expiresAt":1e400}]}',
+      ) as Map<String, Object?>;
+      final result = migrator.migrate(fixture);
+      expect(result.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(_violationPath(result.errorOrNull), '/cookies/expiresAt');
+    });
+
+    test('double.infinity and double.nan expiresAt are malformed', () {
+      for (final nonFinite in [double.infinity, double.nan]) {
+        final result = migrator.migrate({
+          ...base(),
+          'cookies': [
+            {
+              'name': 'n',
+              'value': 'v',
+              'domain': 'shop.example',
+              'expiresAt': nonFinite,
+            },
+          ],
+        });
+        expect(
+          result.errorOrNull?.code,
+          SessionFailures.malformedCode,
+          reason: 'expiresAt=$nonFinite',
+        );
+        expect(_violationPath(result.errorOrNull), '/cookies/expiresAt');
+      }
+    });
+
+    test('a finite fractional expiresAt still migrates truncated', () {
+      final snapshot = migrator.migrate({
+        ...base(),
+        'cookies': [
+          {
+            'name': 'n',
+            'value': 'v',
+            'domain': 'shop.example',
+            'expiresAt': 1.9,
+          },
+        ],
+      }).ok;
+      expect(snapshot.cookies.single.expiresAt, 1);
+    });
+
     test('a well-typed cookie with a numeric expiresAt still migrates', () {
       final snapshot = migrator.migrate({
         ...base(),
