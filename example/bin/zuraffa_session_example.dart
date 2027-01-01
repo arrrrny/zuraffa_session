@@ -953,15 +953,25 @@ Future<void> _runReq07() async {
       're-opened SecureSessionFileStore recovers exact snapshot',
     );
 
-    // Re-open with a FRESH/empty SecureStoragePort returns Ok(null), never throws.
+    // Re-open with a FRESH/empty SecureStoragePort: a never-saved id on a
+    // mirror-free root still reads as Ok(null), while a saved id whose
+    // mirror survives but whose envelope is unreadable under the fresh key
+    // is a broken pair (lost key) and must throw session.corrupt — never
+    // Ok(null).
     final emptyKeyStore = SecureSessionFileStore(
       root: dir,
       secrets: InMemorySecureStorage(),
     );
+    final neverSaved = await emptyKeyStore.load('sec-never-saved', context);
+    _expect(
+      neverSaved.isOk && neverSaved.valueOrNull == null,
+      'fresh key store yields Ok(null) for a never-saved id',
+    );
     final missingEnvelope = await emptyKeyStore.load('sec-a', context);
     _expect(
-      missingEnvelope.isOk && missingEnvelope.valueOrNull == null,
-      'fresh key store yields Ok(null) when envelope is absent',
+      missingEnvelope.isErr &&
+          missingEnvelope.errorOrNull?.code == SessionFailures.corruptCode,
+      'fresh key store yields session.corrupt when the mirror survives without the envelope',
     );
 
     // Corrupt envelope yields typed session.corrupt Err.

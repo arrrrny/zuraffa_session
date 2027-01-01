@@ -228,6 +228,55 @@ void main() {
       expect(res.errorOrNull?.code, SessionFailures.corruptCode);
     });
   });
+
+  group('AC3 delete consistency (issue #50)', () {
+    test('a failed envelope removal drops the mirror so the session cannot be listed as a ghost', () async {
+      final root = _tempDir();
+      final store = SecureSessionFileStore(
+        root: root,
+        secrets: _FailingRemoveStorage(),
+      );
+
+      // seed: the failing store's write is inherited and succeeds
+      final saved = await store.save(_snapshot('s1'), ZfaContext.root());
+      expect(saved.isOk, isTrue);
+
+      final res = await store.delete('s1', ZfaContext.root());
+
+      expect(res.isErr, isTrue);
+      // The mirror is the index and is removed first, so a failed envelope
+      // removal can never leave a listed session without its secret half.
+      expect(File('${root.path}/secure/s1.meta.json').existsSync(), isFalse);
+      expect((await store.listAll(ZfaContext.root())).ok, isEmpty);
+    });
+
+    test(
+      'an orphaned mirror under a missing envelope reads as session.corrupt',
+      () async {
+        final root = _tempDir();
+        final secrets = InMemorySecureStorage();
+        final store = SecureSessionFileStore(root: root, secrets: secrets);
+
+        final saved = await store.save(_snapshot('s1'), ZfaContext.root());
+        expect(saved.isOk, isTrue);
+
+        // drop the envelope, keep the mirror
+        await secrets.remove('session:s1');
+
+        final r = await store.load('s1', ZfaContext.root());
+        expect(r.errorOrNull?.code, SessionFailures.corruptCode);
+      },
+    );
+
+    test('a never-saved id still reads as Ok(null)', () async {
+      final root = _tempDir();
+      final store = SecureSessionFileStore(
+        root: root,
+        secrets: InMemorySecureStorage(),
+      );
+      expect((await store.load('nope', ZfaContext.root())).valueOrNull, isNull);
+    });
+  });
 }
 
 SessionSnapshot _snapshot(
@@ -261,3 +310,13 @@ SessionSnapshot _snapshot(
 );
 
 Directory _tempDir() => Directory.systemTemp.createTempSync('ses_v8_reopen_');
+
+/// Fails every envelope removal so a delete can be observed mid-flight; its
+/// [write] is inherited and succeeds, so it can seed a store on a real root.
+final class _FailingRemoveStorage extends InMemorySecureStorage {
+  @override
+  Future<Result<bool, AppFailure>> remove(String key) async =>
+      Err<bool, AppFailure>(
+        AppFailure.storage(message: 'refused', code: 'session.backend'),
+      );
+}
