@@ -391,11 +391,11 @@ void _runReq03() {
     'missing required field throws FormatException',
   );
 
-  // Battle-test probe: non-object JSON throws SessionUnsupportedVersionException
-  // (current contract) rather than crashing with a TypeError.
-  _expectThrows<SessionUnsupportedVersionException>(
+  // Battle-test probe: non-object JSON throws FormatException (the codec's
+  // structurally-invalid contract) rather than a version error.
+  _expectThrows<FormatException>(
     () => codec.decode('[]'),
-    'non-object JSON rejected cleanly without TypeError',
+    'non-object JSON rejected as FormatException',
   );
 }
 
