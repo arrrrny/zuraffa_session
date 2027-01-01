@@ -37,6 +37,8 @@ class FileSessionStore implements SessionPort {
 
   FileSessionStore(this.storeDir, {this.onReadError});
 
+  static int _tmpSequence = 0;
+
   void _reportReadError(String message) => onReadError?.call(message);
 
   Directory get sessionsDirectory => Directory('${storeDir.path}/sessions');
@@ -49,7 +51,9 @@ class FileSessionStore implements SessionPort {
     ZfaContext context,
   ) => sessionGuard(context, () async {
     final target = _fileFor(session.id);
-    final tmp = File('${target.path}.tmp');
+    final tmp = File(
+      '${target.path}.${DateTime.now().microsecondsSinceEpoch}.${_tmpSequence++}.tmp',
+    );
     // Atomic write: the rename is the commit point.
     final map = session.toWire();
     // Embed the format version so a future reader can reject unsupported
@@ -60,6 +64,11 @@ class FileSessionStore implements SessionPort {
       await tmp.writeAsString(jsonEncode(map), flush: true);
       await tmp.rename(target.path);
     } on FileSystemException {
+      try {
+        if (await tmp.exists()) await tmp.delete();
+      } on FileSystemException {
+        // best-effort cleanup; the write already failed
+      }
       throw AppFailure.storage(
         message: 'The session could not be written.',
         code: 'session.write',
