@@ -2,9 +2,11 @@ import 'dart:convert' show jsonDecode, jsonEncode, utf8;
 
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:zorphy_annotation/zorphy_annotation.dart';
+import 'package:zuraffa_core/runtime.dart';
 
 import '../../domain/entities/portable_session/portable_session.dart';
 import '../../domain/entities/portable_session_artifact/portable_session_artifact.dart';
+import '../../v8/session_failure.dart';
 
 /// Recoverable codec-level error: the artifact's integrity checksum does not
 /// match the wrapped session (spec FR-010).
@@ -96,5 +98,29 @@ class SessionArtifactCodec {
       );
     }
     return artifact;
+  }
+
+  /// Result-shaped twin of [decode] for callers on the `Result` boundary.
+  ///
+  /// Nothing is thrown: an unsupported `formatVersion` is
+  /// `Err(session.unsupported)`; a checksum mismatch is `Err(session.malformed)`
+  /// at `/checksum`; a non-object payload or any other structurally invalid
+  /// payload is `Err(session.malformed)` at `/`.
+  Result<PortableSessionArtifact, AppFailure> decodeResult(String source) {
+    try {
+      return Ok<PortableSessionArtifact, AppFailure>(decode(source));
+    } on SessionUnsupportedVersionException {
+      return Err<PortableSessionArtifact, AppFailure>(
+        SessionFailures.unsupported(),
+      );
+    } on SessionChecksumException {
+      return Err<PortableSessionArtifact, AppFailure>(
+        SessionFailures.malformed('/checksum'),
+      );
+    } on FormatException {
+      return Err<PortableSessionArtifact, AppFailure>(
+        SessionFailures.malformed('/'),
+      );
+    }
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:zuraffa_core/runtime.dart';
 import 'package:test/test.dart';
 import 'package:zuraffa_session/zuraffa_session.dart';
 
@@ -87,6 +88,47 @@ void main() {
       expect(
         () => codec.decode(codec.encode(tampered)),
         throwsA(isA<SessionChecksumException>()),
+      );
+    });
+  });
+
+  group('U3b — decodeResult maps every rejection to a typed Err', () {
+    test('a tampered checksum is Err(session.malformed) at /checksum', () {
+      final wire = jsonDecode(
+        codec.encode(codec.encodeSession(sampleSession())),
+      ) as Map<String, Object?>;
+      wire['checksum'] = 'f' * 64;
+      final r = codec.decodeResult(jsonEncode(wire));
+      expect(r.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(
+        (r.errorOrNull! as BoundaryViolationFailure).violations.single.path,
+        '/checksum',
+      );
+    });
+
+    test('an unsupported version is Err(session.unsupported)', () {
+      final wire = jsonDecode(
+        codec.encode(codec.encodeSession(sampleSession())),
+      ) as Map<String, Object?>;
+      wire['formatVersion'] = 999;
+      final r = codec.decodeResult(jsonEncode(wire));
+      expect(r.errorOrNull?.code, SessionFailures.unsupportedCode);
+    });
+
+    test('a non-object payload is Err(session.malformed) at /', () {
+      final r = codec.decodeResult('[]');
+      expect(r.errorOrNull?.code, SessionFailures.malformedCode);
+      expect(
+        (r.errorOrNull! as BoundaryViolationFailure).violations.single.path,
+        '/',
+      );
+    });
+
+    test('a valid wire decodes to the same artifact as decode', () {
+      final artifact = codec.encodeSession(sampleSession());
+      expect(
+        codec.decodeResult(codec.encode(artifact)).valueOrNull?.toWire(),
+        equals(artifact.toWire()),
       );
     });
   });
