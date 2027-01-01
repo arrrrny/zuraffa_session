@@ -64,6 +64,7 @@ class SecureSessionFileStore implements SessionStorePort {
       );
       await metaTmp.rename(_metaFor(id).path);
     } on FileSystemException {
+      await secrets.remove(_secureKey(id));
       throw AppFailure.storage(
         message: 'The session metadata could not be written.',
         code: 'session.write',
@@ -86,6 +87,9 @@ class SecureSessionFileStore implements SessionStorePort {
         mode: ZorphyWireMode.strict,
       ).getOrThrow();
       if (snapshot.metadata.isExpired()) return null;
+      if (snapshot.metadata.id != id) {
+        throw SessionFailures.corrupt(id);
+      }
       return snapshot;
     } catch (_) {
       throw SessionFailures.corrupt(id);
