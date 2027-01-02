@@ -122,4 +122,139 @@ void main() {
       expect(validator.normalize(explicit).cookies.first.path, '/foo');
     });
   });
+
+  group('U10 — rejects origins that are not absolute http(s) URLs with a host', () {
+    test('rejects_bare_host_origin', () {
+      final violations = validator.validateViolations(
+        validSession().copyWith(origin: 'bare-host.example.com'),
+      );
+      expect(violations.map((v) => v.pointer), contains('/origin'));
+    });
+
+    test('rejects_non_http_scheme_origin', () {
+      final violations = validator.validateViolations(
+        validSession().copyWith(origin: 'ftp://example.com'),
+      );
+      expect(violations.map((v) => v.pointer), contains('/origin'));
+    });
+
+    test('rejects_arbitrary_text_origin', () {
+      final violations = validator.validateViolations(
+        validSession().copyWith(origin: 'not a url'),
+      );
+      expect(violations.map((v) => v.pointer), contains('/origin'));
+    });
+
+    test('rejects_http_url_without_host', () {
+      final violations = validator.validateViolations(
+        validSession().copyWith(origin: 'http://'),
+      );
+      expect(violations.map((v) => v.pointer), contains('/origin'));
+    });
+
+    test('rejects_invalid_storage_origin', () {
+      final session = validSession().copyWith(
+        storage: [
+          validSession().storage.first.copyWith(origin: 'bare-host.example.com'),
+        ],
+      );
+      final violations = validator.validateViolations(session);
+      expect(violations.map((v) => v.pointer), contains('/storage/0/origin'));
+    });
+
+    test('accepts_valid_http_and_https_origins', () {
+      expect(validator.validateViolations(validSession()), isEmpty);
+      final http = validSession().copyWith(origin: 'http://x.test');
+      expect(
+        validator.validateViolations(http).map((v) => v.pointer),
+        isNot(contains('/origin')),
+      );
+    });
+  });
+
+  group('U11 — rejects inverted timestamps', () {
+    test('rejects_updatedAt_before_createdAt', () {
+      final violations = validator.validateViolations(
+        validSession().copyWith(createdAt: 2, updatedAt: 1),
+      );
+      expect(violations.map((v) => v.pointer), contains('/updatedAt'));
+    });
+
+    test('accepts_equal_timestamps', () {
+      expect(
+        validator.validateViolations(
+          validSession().copyWith(createdAt: 7, updatedAt: 7),
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('U12 — rejects duplicate cookies', () {
+    test('rejects_identical_duplicate_cookies', () {
+      final cookie = validSession().cookies.first;
+      final violations = validator.validateViolations(
+        validSession().copyWith(cookies: [cookie, cookie]),
+      );
+      expect(violations.map((v) => v.pointer), contains('/cookies/1'));
+      expect(
+        violations.firstWhere((v) => v.pointer == '/cookies/1').message,
+        contains('duplicate'),
+      );
+    });
+
+    test('rejects_duplicates_ignoring_name_and_domain_case', () {
+      final first = validSession().cookies.first;
+      final twin = first.copyWith(name: first.name.toUpperCase());
+      final violations = validator.validateViolations(
+        validSession().copyWith(cookies: [first, twin]),
+      );
+      expect(violations.map((v) => v.pointer), contains('/cookies/1'));
+    });
+
+    test('accepts_distinct_cookies', () {
+      final first = validSession().cookies.first;
+      final distinct = first.copyWith(name: 'other');
+      expect(
+        validator.validateViolations(
+          validSession().copyWith(cookies: [first, distinct]),
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('U13 — rejects duplicate storage entries', () {
+    test('rejects_identical_duplicate_storage_entries', () {
+      final entry = validSession().storage.first;
+      final violations = validator.validateViolations(
+        validSession().copyWith(storage: [entry, entry]),
+      );
+      expect(violations.map((v) => v.pointer), contains('/storage/1'));
+      expect(
+        violations.firstWhere((v) => v.pointer == '/storage/1').message,
+        contains('duplicate'),
+      );
+    });
+
+    test('rejects_duplicates_ignoring_area_case', () {
+      final first = validSession().storage.first;
+      final twin = first.copyWith(area: first.area.toUpperCase());
+      final violations = validator.validateViolations(
+        validSession().copyWith(storage: [first, twin]),
+      );
+      expect(violations.map((v) => v.pointer), contains('/storage/1'));
+    });
+
+    test('accepts_distinct_storage_entries', () {
+      final first = validSession().storage.first;
+      final distinct = first.copyWith(key: 'other');
+      expect(
+        validator.validateViolations(
+          validSession().copyWith(storage: [first, distinct]),
+        ),
+        isEmpty,
+      );
+    });
+  });
 }
