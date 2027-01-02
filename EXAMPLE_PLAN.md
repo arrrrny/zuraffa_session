@@ -74,7 +74,7 @@ dart run
 | ID | Package / Barrel | Feature Area | Public Surface | Core Assertions | Status |
 | -- | ---------------- | ------------ | -------------- | --------------- | ------ |
 | REQ-01 | `zuraffa_session` / `zuraffa_session.dart` | Domain Entities & Companions | `CookieEntry`, `StorageEntry`, `PortableSession`, `PortableSessionArtifact`, `portableSessionArtifactVersion` | Zorphy wire round-trip, `copyWith` null-clearing, equality, artifact schema version check | PASS |
-| REQ-02 | `zuraffa_session` / `zuraffa_session.dart` | Validation Layer | `SessionValidator`, `SessionViolation`, `SessionValidationException` | Valid session passes; bad origin/empty ID/invalid cookie/storage emit typed `SessionViolation`s | WORKAROUND(#26) |
+| REQ-02 | `zuraffa_session` / `zuraffa_session.dart` | Validation Layer | `SessionValidator`, `SessionViolation`, `SessionValidationException` | Valid session passes; bad origin/empty ID/invalid cookie/storage emit typed `SessionViolation`s | PASS |
 | REQ-03 | `zuraffa_session` / `zuraffa_session.dart` | Transport Artifact Codec | `SessionArtifactCodec`, `SessionChecksumException`, `SessionUnsupportedVersionException` | Encode/decode round-trip; tampered checksum triggers `SessionChecksumException`; wrong version triggers `SessionUnsupportedVersionException` | PASS |
 | REQ-04 | `zuraffa_session` / `zuraffa_session.dart` | File Store, Manager & Use Cases | `SessionPort`, `FileSessionStore`, `SessionFileException`, `SessionManager`, `ExportSessionUseCase`, `ImportSessionUseCase` | Temp-dir save/load/list/delete/reload durability, export/import bundle round-trip, corrupt file triggers `SessionFileException` | WORKAROUND(#27) |
 | REQ-05 | `zuraffa_session` / `zuraffa_session.dart` | Module & Scope DI | `SessionModule`, `SessionScope` | `SessionModule.start()` populates typed `SessionScope`, CRUD through `scope.port`, idempotent `stop()` | PASS |
@@ -200,5 +200,5 @@ Appended in real time by `package-example-build` whenever a real package or ecos
 
 | Req ID | Owning Repo | Misfire Summary | Issue (`/oracle-create-issue`) | Workaround / Status |
 | ------ | ----------- | --------------- | ------------------------------ | ------------------- |
-| REQ-02 | `arrrrny/zuraffa_session` | `SessionValidator.validateViolations` accepts bare-host/non-HTTP(S) origins, inverted timestamps, and duplicate cookie/storage keys | https://github.com/arrrrny/zuraffa_session/issues/26 | WORKAROUND (`.workarounds/session-validator-semantic-checks/workaround.md`) |
+| REQ-02 | `arrrrny/zuraffa_session` | `SessionValidator.validateViolations` accepts bare-host/non-HTTP(S) origins, inverted timestamps, and duplicate cookie/storage keys | https://github.com/arrrrny/zuraffa_session/issues/26 | RESOLVED — fixed by this PR (Closes #26) |
 | REQ-04 | `arrrrny/zuraffa_session` | `FileSessionStore` and `SecureSessionFileStore` allow path traversal via session `id` (`../escape` writes outside `sessions/`) | https://github.com/arrrrny/zuraffa_session/issues/27 | WORKAROUND (`.workarounds/session-store-path-traversal/workaround.md`) |

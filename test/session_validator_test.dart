@@ -123,54 +123,68 @@ void main() {
     });
   });
 
-  group('U10 — rejects origins that are not absolute http(s) URLs with a host', () {
-    test('rejects_bare_host_origin', () {
-      final violations = validator.validateViolations(
-        validSession().copyWith(origin: 'bare-host.example.com'),
-      );
-      expect(violations.map((v) => v.pointer), contains('/origin'));
-    });
+  group(
+    'U10 — rejects origins that are not absolute http(s) URLs with a host',
+    () {
+      test('rejects_bare_host_origin', () {
+        final violations = validator.validateViolations(
+          validSession().copyWith(origin: 'bare-host.example.com'),
+        );
+        expect(violations.map((v) => v.pointer), contains('/origin'));
+      });
 
-    test('rejects_non_http_scheme_origin', () {
-      final violations = validator.validateViolations(
-        validSession().copyWith(origin: 'ftp://example.com'),
-      );
-      expect(violations.map((v) => v.pointer), contains('/origin'));
-    });
+      test('rejects_non_http_scheme_origin', () {
+        final violations = validator.validateViolations(
+          validSession().copyWith(origin: 'ftp://example.com'),
+        );
+        expect(violations.map((v) => v.pointer), contains('/origin'));
+      });
 
-    test('rejects_arbitrary_text_origin', () {
-      final violations = validator.validateViolations(
-        validSession().copyWith(origin: 'not a url'),
-      );
-      expect(violations.map((v) => v.pointer), contains('/origin'));
-    });
+      test('rejects_arbitrary_text_origin', () {
+        final violations = validator.validateViolations(
+          validSession().copyWith(origin: 'not a url'),
+        );
+        expect(violations.map((v) => v.pointer), contains('/origin'));
+      });
 
-    test('rejects_http_url_without_host', () {
-      final violations = validator.validateViolations(
-        validSession().copyWith(origin: 'http://'),
-      );
-      expect(violations.map((v) => v.pointer), contains('/origin'));
-    });
+      test('rejects_http_url_without_host', () {
+        final violations = validator.validateViolations(
+          validSession().copyWith(origin: 'http://'),
+        );
+        expect(violations.map((v) => v.pointer), contains('/origin'));
+      });
 
-    test('rejects_invalid_storage_origin', () {
-      final session = validSession().copyWith(
-        storage: [
-          validSession().storage.first.copyWith(origin: 'bare-host.example.com'),
-        ],
-      );
-      final violations = validator.validateViolations(session);
-      expect(violations.map((v) => v.pointer), contains('/storage/0/origin'));
-    });
+      test('rejects_invalid_storage_origin', () {
+        final session = validSession().copyWith(
+          storage: [
+            validSession().storage.first.copyWith(
+              origin: 'bare-host.example.com',
+            ),
+          ],
+        );
+        final violations = validator.validateViolations(session);
+        expect(violations.map((v) => v.pointer), contains('/storage/0/origin'));
+      });
 
-    test('accepts_valid_http_and_https_origins', () {
-      expect(validator.validateViolations(validSession()), isEmpty);
-      final http = validSession().copyWith(origin: 'http://x.test');
-      expect(
-        validator.validateViolations(http).map((v) => v.pointer),
-        isNot(contains('/origin')),
-      );
-    });
-  });
+      test('accepts_valid_http_and_https_origins', () {
+        expect(validator.validateViolations(validSession()), isEmpty);
+        final http = validSession().copyWith(origin: 'http://x.test');
+        expect(
+          validator.validateViolations(http).map((v) => v.pointer),
+          isNot(contains('/origin')),
+        );
+      });
+
+      test('rejects_malformed_uri_origin', () {
+        for (final origin in ['http://[::1', 'http://x.test:%zz']) {
+          final violations = validator.validateViolations(
+            validSession().copyWith(origin: origin),
+          );
+          expect(violations.map((v) => v.pointer), contains('/origin'));
+        }
+      });
+    },
+  );
 
   group('U11 — rejects inverted timestamps', () {
     test('rejects_updatedAt_before_createdAt', () {
