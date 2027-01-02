@@ -27,7 +27,7 @@ exits non-zero on any unexpected assertion failure, and finishes with
 | ID | Feature Area | Public Surface | Assertions Verified | Status |
 | -- | ------------ | -------------- | ------------------- | ------ |
 | REQ-01 | Domain Entities & Companions | `CookieEntry`, `StorageEntry`, `PortableSession`, `PortableSessionArtifact`, `portableSessionArtifactVersion` | Strict wire round-trip, equality, `copyWith` nullable clearing, schema version match, `BoundaryErr` on malformed nested fields | PASS |
-| REQ-02 | Validation Layer | `SessionValidator`, `SessionViolation`, `SessionValidationException` | Valid session passes; blank/invalid fields emit typed `SessionViolation` pointers; `validateAndNormalize` throws & normalizes defaults; semantic gaps documented | WORKAROUND (`#26`) |
+| REQ-02 | Validation Layer | `SessionValidator`, `SessionViolation`, `SessionValidationException` | Valid session passes; blank/invalid fields emit typed `SessionViolation` pointers; `validateAndNormalize` throws & normalizes defaults; origin-scheme/timestamp-order/duplicate-key checks enforced | PASS |
 | REQ-03 | Transport Artifact Codec | `SessionArtifactCodec`, `SessionChecksumException`, `SessionUnsupportedVersionException` | Clean encode/decode round-trip; tampered checksum/payload throws `SessionChecksumException`; wrong version throws `SessionUnsupportedVersionException`; truncated/missing fields throw `FormatException`; non-object JSON rejected cleanly | PASS |
 | REQ-04 | File Store, Manager & Use Cases | `SessionPort`, `FileSessionStore`, `SessionFileException`, `SessionManager`, `ExportSessionUseCase`, `ImportSessionUseCase` | Temp-dir save/reload durability, list/delete/missing lookup, cross-store export/import, collision suffix (`__imported`), corrupt file `onReadError`, `SessionFileException`; path-traversal gap documented | WORKAROUND (`#27`) |
 | REQ-05 | Module & Scope DI | `SessionModule`, `SessionScope` | `start()` builds typed `SessionScope`, idempotent repeated `start()`, CRUD via `scope.port`, idempotent `stop()` clears `scope`, terminal `start()` after `stop()` returns `Err` | PASS |
@@ -39,5 +39,4 @@ exits non-zero on any unexpected assertion failure, and finishes with
 
 | Req | Issue | Summary | Workaround Record |
 | --- | ----- | ------- | ----------------- |
-| REQ-02 | [arrrrny/zuraffa_session#26](https://github.com/arrrrny/zuraffa_session/issues/26) | `SessionValidator.validateViolations` accepts bare-host/non-HTTP(S) origins, inverted timestamps, and duplicate cookie/storage keys | [workaround.md](../.workarounds/session-validator-semantic-checks/workaround.md) |
 | REQ-04 | [arrrrny/zuraffa_session#27](https://github.com/arrrrny/zuraffa_session/issues/27) | `FileSessionStore` and `SecureSessionFileStore` allow path traversal via session `id` (`../escape` writes outside `sessions/`) | [workaround.md](../.workarounds/session-store-path-traversal/workaround.md) |

@@ -48,6 +48,29 @@ class SessionValidator {
     return null;
   }
 
+  /// Whether [origin] parses as an absolute `http`/`https` URL with a non-empty
+  /// host. Rejects bare hosts (`bare-host.example.com`), other schemes
+  /// (`ftp://…`), malformed input (`Uri.tryParse` returning `null`), and
+  /// hostless URLs (`http://`).
+  static bool _isValidOrigin(String origin) {
+    final uri = Uri.tryParse(origin);
+    if (uri == null) return false;
+    if (uri.scheme != 'http' && uri.scheme != 'https') return false;
+    return uri.host.isNotEmpty;
+  }
+
+  /// Duplicate key for a cookie: trimmed, case-insensitive [name] and [domain]
+  /// (RFC 6265 treats both case-insensitively), [path] verbatim (case-sensitive).
+  static String _cookieKey(String name, String domain, String path) =>
+      '${name.trim().toLowerCase()}\u0000'
+      '${domain.trim().toLowerCase()}\u0000'
+      '$path';
+
+  /// Duplicate key for a storage entry: canonical [area] (case-insensitive via
+  /// [canonicalArea]), [origin] and [key] verbatim.
+  static String _storageKey(String area, String origin, String key) =>
+      '${canonicalArea(area) ?? area}\u0000$origin\u0000$key';
+
   /// Returns validation problems for [session] (empty list means valid).
   ///
   /// Each problem carries the message and the JSON pointer of the offending
@@ -68,6 +91,14 @@ class SessionValidator {
     if (session.origin.trim().isEmpty) {
       violations.add(
         const SessionViolation('/origin', 'session origin must not be empty'),
+      );
+    } else if (!_isValidOrigin(session.origin)) {
+      violations.add(
+        SessionViolation(
+          '/origin',
+          'session origin must be an absolute http or https URL with a '
+              'non-empty host, got "${session.origin}"',
+        ),
       );
     }
     for (var i = 0; i < session.cookies.length; i++) {
@@ -106,6 +137,57 @@ class SessionValidator {
           SessionViolation(
             '/storage/$i/origin',
             'storage origin must not be empty',
+          ),
+        );
+      } else if (!_isValidOrigin(entry.origin)) {
+        violations.add(
+          SessionViolation(
+            '/storage/$i/origin',
+            'storage origin must be an absolute http or https URL with a '
+                'non-empty host, got "${entry.origin}"',
+          ),
+        );
+      }
+    }
+    if (session.updatedAt < session.createdAt) {
+      violations.add(
+        const SessionViolation(
+          '/updatedAt',
+          'updatedAt must not precede createdAt',
+        ),
+      );
+    }
+    final firstCookieByKey = <String, int>{};
+    for (var i = 0; i < session.cookies.length; i++) {
+      final cookie = session.cookies[i];
+      final key = _cookieKey(cookie.name, cookie.domain, cookie.path);
+      final first = firstCookieByKey[key];
+      if (first == null) {
+        firstCookieByKey[key] = i;
+      } else {
+        violations.add(
+          SessionViolation(
+            '/cookies/$i',
+            'duplicate cookie (name=${cookie.name}, domain=${cookie.domain}, '
+                'path=${cookie.path}) - first seen at /cookies/$first',
+          ),
+        );
+      }
+    }
+    final firstStorageByKey = <String, int>{};
+    for (var i = 0; i < session.storage.length; i++) {
+      final entry = session.storage[i];
+      final key = _storageKey(entry.area, entry.origin, entry.key);
+      final first = firstStorageByKey[key];
+      if (first == null) {
+        firstStorageByKey[key] = i;
+      } else {
+        violations.add(
+          SessionViolation(
+            '/storage/$i',
+            'duplicate storage entry (area=${entry.area}, '
+                'origin=${entry.origin}, key=${entry.key}) '
+                '- first seen at /storage/$first',
           ),
         );
       }

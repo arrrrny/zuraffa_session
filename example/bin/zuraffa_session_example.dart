@@ -39,9 +39,7 @@ Future<void> main() async {
     results.add('[PASS] REQ-01: Domain Entities & Companions');
 
     _runReq02();
-    results.add(
-      '[WORKAROUND arrrrny/zuraffa_session#26] REQ-02: Validation Layer',
-    );
+    results.add('[PASS] REQ-02: Validation Layer');
 
     _runReq03();
     results.add('[PASS] REQ-03: Transport Artifact Codec');
@@ -278,33 +276,57 @@ void _runReq02() {
     'storage area casing normalized to localStorage',
   );
 
-  // Battle-test probes against REQ-02 contract:
-  // WORKAROUND(session-validator-semantic-checks): https://github.com/arrrrny/zuraffa_session/issues/26 — .workarounds/session-validator-semantic-checks/workaround.md
-  // SessionValidator currently misses origin-scheme, timestamp-order, and duplicate-key checks.
+  // Battle-test probes against REQ-02 contract (issue #26 — semantic checks):
   final badOrigin = valid.copyWith(origin: 'bare-host.example.com');
   _expect(
-    validator.validateViolations(badOrigin).isEmpty,
-    'documented gap #26: bare-host origin currently yields no violation',
+    validator
+        .validateViolations(badOrigin)
+        .map((v) => v.pointer)
+        .contains('/origin'),
+    'bare-host origin yields an /origin SessionViolation',
   );
   final ftpOrigin = valid.copyWith(origin: 'ftp://example.com');
   _expect(
-    validator.validateViolations(ftpOrigin).isEmpty,
-    'documented gap #26: ftp:// origin currently yields no violation',
+    validator
+        .validateViolations(ftpOrigin)
+        .map((v) => v.pointer)
+        .contains('/origin'),
+    'ftp:// origin yields an /origin SessionViolation',
   );
   final invertedTimestamps = valid.copyWith(
     createdAt: now + 5000,
     updatedAt: now,
   );
   _expect(
-    validator.validateViolations(invertedTimestamps).isEmpty,
-    'documented gap #26: inverted timestamps currently yield no violation',
+    validator
+        .validateViolations(invertedTimestamps)
+        .map((v) => v.pointer)
+        .contains('/updatedAt'),
+    'inverted timestamps yield an /updatedAt SessionViolation',
   );
   final dupCookies = valid.copyWith(
     cookies: [valid.cookies.first, valid.cookies.first],
   );
   _expect(
-    validator.validateViolations(dupCookies).isEmpty,
-    'documented gap #26: duplicate cookies currently yield no violation',
+    validator
+        .validateViolations(dupCookies)
+        .map((v) => v.pointer)
+        .contains('/cookies/1'),
+    'duplicate cookies yield a /cookies/1 SessionViolation',
+  );
+  final dupStorage = valid.copyWith(
+    storage: [
+      valid.storage.first,
+      valid.storage.first.copyWith(area: 'LOCALSTORAGE'),
+    ],
+  );
+  _expect(
+    validator
+        .validateViolations(dupStorage)
+        .map((v) => v.pointer)
+        .contains('/storage/1'),
+    'duplicate storage entries (area casing) yield a /storage/1 '
+    'SessionViolation',
   );
 }
 
